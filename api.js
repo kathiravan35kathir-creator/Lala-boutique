@@ -154,7 +154,7 @@ async function route({ method: m, url, headers, body: raw, ip }) {
   // ----- admin (computers only) -----
   if (!url.startsWith('/api/admin/')) return err(404, 'Not found');
   if (isMobile(headers)) return err(403, 'The admin panel opens only on a computer.');
-  if (url === '/api/admin/status' && m === 'GET') return ok({ setup: !!(await adminRecord()), authed: await authed(headers), locked: !!ENV_ADMIN, readOnly: !!db.readOnly });
+  if (url === '/api/admin/status' && m === 'GET') return ok({ setup: !!(await adminRecord()), authed: await authed(headers), locked: !!ENV_ADMIN, readOnly: !!db.readOnly, ...(db.readOnly ? { missing: ['SUPABASE_URL', 'SUPABASE_SERVICE_ROLE_KEY'].filter((k) => !(process.env[k] || '').trim()) } : {}) });
   if (url === '/api/admin/setup' && m === 'POST') {
     if (await adminRecord()) return err(409, 'Admin password is already set.');
     if (db.readOnly) return err(503, 'Set ADMIN_PASSWORD in the hosting settings (Netlify → Site configuration → Environment variables), then redeploy.');

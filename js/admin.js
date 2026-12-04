@@ -35,7 +35,7 @@ async function boot() {
   if (st.readOnly) { // Netlify without Supabase: products can be seen but not saved
     const n = document.createElement('p');
     n.className = 'ro-note';
-    n.textContent = 'View only: connect Supabase in the hosting settings to add products, change settings and see orders.';
+    n.textContent = 'View only: connect Supabase in the hosting settings to add products, change settings and see orders.' + (st.missing && st.missing.length ? ' Missing in Netlify: ' + st.missing.join(', ') + ' (then Trigger deploy).' : '');
     n.style.cssText = 'margin:0;padding:10px 16px;background:#fff4d6;color:#6b4a00;font-size:14px;text-align:center';
     $('#app').prepend(n);
   }
