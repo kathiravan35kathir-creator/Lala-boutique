@@ -4,6 +4,8 @@
 //   • Supabase — used when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set (the live website).
 //                Products, orders and settings live in Postgres; photos in a Storage bucket.
 //   • Local    — JSON files in ./data and photos in ./uploads (for running on your own computer).
+//   • Read-only — on Netlify without Supabase: shows the products in data/products.json and lets
+//                 customers order on WhatsApp, but nothing is saved (admin changes need Supabase).
 //
 // The server talks to Supabase with plain fetch (no npm packages) using the service-role key,
 // which stays on the server. The tables have row-level security switched on with no policies,
@@ -101,6 +103,31 @@ function supabase() {
   };
 }
 
+// ---------------- read-only backend (serverless host, no database) ----------------
+function readOnly() {
+  let products = [];
+  try { products = require('./data/products.json'); } catch {
+    for (const d of [path.join(root, 'data'), path.join(process.cwd(), 'data'), path.join(process.env.LAMBDA_TASK_ROOT || '', 'data')]) {
+      try { products = JSON.parse(fs.readFileSync(path.join(d, 'products.json'), 'utf8')); break; } catch { /* try the next place */ }
+    }
+  }
+  const no = async () => { const e = new Error('read-only: connect Supabase to save changes'); e.code = 'READ_ONLY'; throw e; };
+  return {
+    kind: 'read-only (connect Supabase to save)',
+    readOnly: true,
+    isOwnImage: () => false,
+    listProducts: async () => products,
+    getProduct: async (id) => products.find((p) => p.id === id) || null,
+    addProduct: no, updateProduct: no, deleteProduct: no,
+    getSettings: async () => null, saveSettings: no,
+    getAdmin: async () => null, saveAdmin: no,
+    listOrders: async () => [],
+    addOrder: async (o) => o, // the order still goes to the shop on WhatsApp
+    setOrderStatus: no,
+    putImage: no, removeImages: async () => {},
+  };
+}
+
 // ---------------- local JSON backend ----------------
 function local() {
   const DATA = path.join(root, 'data');
@@ -151,4 +178,6 @@ function local() {
   };
 }
 
-module.exports = useSupabase ? supabase() : local();
+// Netlify / AWS Lambda: the files can't be changed, so without Supabase the shop is read-only.
+const serverless = !!(process.env.LALA_SERVERLESS || process.env.NETLIFY || process.env.AWS_LAMBDA_FUNCTION_NAME);
+module.exports = useSupabase ? supabase() : serverless ? readOnly() : local();

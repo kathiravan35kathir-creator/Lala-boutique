@@ -1,0 +1,82 @@
+# Netlify: the 3D shop is served as files, and /api/* runs netlify/functions/api.js.
+# Connect the site to the GitHub repository (drag-and-drop deploys do not include the function).
+# Environment variables (Site configuration → Environment variables):
+#   WHATSAPP_NUMBER            shop's WhatsApp number with country code, e.g. 919876543210
+#   ADMIN_PASSWORD             admin login password (at least 6 characters)
+#   SUPABASE_URL               } add these to save products, photos, orders and settings
+#   SUPABASE_SERVICE_ROLE_KEY  }
+[build]
+  publish = "."
+  functions = "netlify/functions"
+  command = ""
+
+[functions]
+  node_bundler = "esbuild"
+  included_files = ["data/products.json"]
+
+[[redirects]]
+  from = "/api/*"
+  to = "/.netlify/functions/api/:splat"
+  status = 200
+  force = true
+
+# server-side files are not for the browser
+[[redirects]]
+  from = "/data/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/scripts/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/supabase/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/netlify/*"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/server.js"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/db.js"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/api.js"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/DEPLOY.md"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/package.json"
+  to = "/404"
+  status = 404
+  force = true
+[[redirects]]
+  from = "/admin"
+  to = "/admin.html"
+  status = 200
+
+# 3D model, fonts and three.js rarely change: browsers keep them for a day
+[[headers]]
+  for = "/assets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"
+[[headers]]
+  for = "/vendor/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400"

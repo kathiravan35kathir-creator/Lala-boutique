@@ -21,8 +21,17 @@ let setupMode = false;
 const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches;
 async function boot() {
   if (touchOnly || Math.min(screen.width, screen.height) < 600) { $('#pcOnly').hidden = false; return; }
-  const st = await fetch('api/admin/status', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+  let st;
+  try { st = await fetch('api/admin/status', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()); }
+  catch { showAuth(true); $('#authErr').textContent = 'Cannot reach the shop server. Please try again in a minute.'; return; }
   $('#pwForm').hidden = !!st.locked; // password fixed by the host (ADMIN_PASSWORD)
+  if (st.readOnly) { // Netlify without Supabase: products can be seen but not saved
+    const n = document.createElement('p');
+    n.className = 'ro-note';
+    n.textContent = 'View only: connect Supabase in the hosting settings to add products, change settings and see orders.';
+    n.style.cssText = 'margin:0;padding:10px 16px;background:#fff4d6;color:#6b4a00;font-size:14px;text-align:center';
+    $('#app').prepend(n);
+  }
   if (st.authed) return openApp();
   showAuth(st.setup);
 }
