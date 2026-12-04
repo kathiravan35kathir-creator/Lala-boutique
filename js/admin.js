@@ -169,8 +169,11 @@ function renderOrders() {
     </article>`;
   }).join('') || '<p class="empty">No orders yet.</p>';
   $$('#olist select').forEach((sel) => sel.addEventListener('change', async () => {
-    const o = await call('PUT', `api/admin/orders/${sel.dataset.id}`, { status: sel.value });
-    Object.assign(orders.find((x) => x.id === o.id), o); renderOrders();
+    try {
+      const o = await call('PUT', `api/admin/orders/${sel.dataset.id}`, { status: sel.value });
+      Object.assign(orders.find((x) => x.id === o.id), o);
+    } catch (ex) { alert(ex.message); }
+    renderOrders();
   }));
 }
 $('#oStatus').addEventListener('change', renderOrders);

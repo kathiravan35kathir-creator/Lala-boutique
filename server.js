@@ -10,6 +10,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
+const zlib = require('zlib');
 
 try { process.loadEnvFile(path.join(__dirname, '.env')); } catch { /* no .env file: use the host's environment */ }
 const db = require('./db');
@@ -76,6 +77,16 @@ function noteFail(ip) {
   failed.set(ip, f);
 }
 
+// at most 8 orders per visitor address every 10 minutes (stops spam on the public link)
+const gzCache = new Map(); // file hash -> gzipped bytes
+const orderLog = new Map(); // ip -> [timestamps]
+function tooManyOrders(ip) {
+  const now = Date.now(), recent = (orderLog.get(ip) || []).filter((t) => now - t < 10 * 60 * 1000);
+  orderLog.set(ip, recent);
+  if (recent.length >= 8) return true;
+  recent.push(now); return false;
+}
+
 // ---------- admin is for computers only ----------
 const MOBILE_UA = /Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile|webOS|BlackBerry/i;
 const isMobile = (req) => MOBILE_UA.test(req.headers['user-agent'] || '');
@@ -132,14 +143,16 @@ async function api(req, res, url) {
   if (url === '/api/orders' && m === 'POST') {
     const b = await readBody(req, 200 * 1024);
     const products = await db.listProducts();
-    const items = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map((it) => {
-      const p = products.find((x) => x.id === it.id);
-      if (!p) return null;
-      return { id: p.id, name: p.name, size: str(it.size, 12), qty: Math.min(20, Math.max(1, num(it.qty))), price: p.price };
-    }).filter(Boolean);
+    const wanted = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map((it) => ({ it, p: products.find((x) => x.id === it.id) })).filter((x) => x.p);
+    for (const { it, p } of wanted) {
+      if (p.stock === 0) return send(res, 409, { error: `Sorry, ${p.name} is sold out. Please remove it from your bag.` });
+      if (num(it.qty) > p.stock) return send(res, 409, { error: `Only ${p.stock} left of ${p.name}. Please lower the quantity.` });
+    }
+    const items = wanted.map(({ it, p }) => ({ id: p.id, name: p.name, size: str(it.size, 12), qty: Math.min(20, Math.max(1, num(it.qty))), price: p.price }));
     const customer = { name: str(b.customer && b.customer.name, 80), phone: str(b.customer && b.customer.phone, 20), address: str(b.customer && b.customer.address, 400), note: str(b.customer && b.customer.note, 300) };
     if (!items.length) return send(res, 400, { error: 'Your bag is empty.' });
     if (!customer.name || !/^[+\d][\d\s-]{6,}$/.test(customer.phone)) return send(res, 400, { error: 'Please give your name and a valid phone number.' });
+    if (tooManyOrders(ip)) return send(res, 429, { error: 'Too many orders in a short time. Please wait a few minutes or message the shop on WhatsApp.' });
     const id = 'LB' + Date.now().toString(36).toUpperCase().slice(-6);
     const total = items.reduce((s, i) => s + i.price * i.qty, 0);
     const order = { id, items, customer, total, lang: b.lang === 'ta' ? 'ta' : 'en', status: 'new', createdAt: new Date().toISOString() };
@@ -251,9 +264,17 @@ http.createServer(async (req, res) => {
   }
   fs.readFile(f, (err, data) => {
     if (err) { res.writeHead(404); return res.end('Not found'); }
+    const type = types[path.extname(f).toLowerCase()] || 'application/octet-stream';
     // 3D models, fonts and libraries rarely change: let browsers keep them for a day.
     const cache = /^(assets|vendor)$/.test(top) ? 'public, max-age=86400' : 'no-cache';
-    res.writeHead(200, { 'Content-Type': types[path.extname(f).toLowerCase()] || 'application/octet-stream', 'Cache-Control': cache });
+    const headers = { 'Content-Type': type, 'Cache-Control': cache, Vary: 'Accept-Encoding' };
+    // text files (HTML, CSS, JS, SVG, JSON) shrink ~4x with gzip: much faster on phones
+    if (/text|javascript|json|svg/.test(type) && data.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+      const key = crypto.createHash('md5').update(data).digest('hex');
+      if (!gzCache.has(key)) gzCache.set(key, zlib.gzipSync(data, { level: 6 }));
+      data = gzCache.get(key); headers['Content-Encoding'] = 'gzip';
+    }
+    res.writeHead(200, headers);
     res.end(data);
   });
 }).listen(port, () => console.log(`Lala Boutique running at http://localhost:${port}  (admin: /admin.html) · data: ${db.kind}`));

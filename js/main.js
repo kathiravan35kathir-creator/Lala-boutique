@@ -155,7 +155,10 @@ function greet(id) {
   S.visited.add(id);
   speak(() => line(kind, { name, cat: catLabel(id), shop }) + (empty ? ' ' + line('empty') : ''));
 }
+let askedLang = false;
 function askLanguage(then) {
+  if (askedLang) return then(); // asked once already: keep English until they pick
+  askedLang = true;
   speak(() => `Vanakkam! Welcome to ${S.settings.shopName}. Which language would you like me to speak? · வணக்கம்! நான் எந்த மொழியில் பேசட்டும்?`, () => [
     { label: 'English', primary: true, run: () => { setLang('en'); applyLang(); then(); } },
     { label: 'தமிழ்', primary: true, run: () => { setLang('ta'); applyLang(); then(); } },
@@ -476,7 +479,7 @@ function renderCheckout() {
           : `<button class="btn primary" type="submit" id="coPlace">${esc(t('placeOrder'))}</button>`}
       </form>
     </div>`;
-  $$('.co-row .qty button', co).forEach((b) => b.addEventListener('click', () => { const it = Bag.items[+b.dataset.i]; Bag.setQty(+b.dataset.i, it.qty + +b.dataset.q); renderCheckout(); }));
+  $$('.co-row .qty button', co).forEach((b) => b.addEventListener('click', () => { const it = Bag.items[+b.dataset.i], p = findProduct(it.id); Bag.setQty(+b.dataset.i, Math.min(it.qty + +b.dataset.q, p && p.stock > 0 ? p.stock : 20)); renderCheckout(); }));
   $$('.co-rm', co).forEach((b) => b.addEventListener('click', () => { Bag.remove(+b.dataset.rm); renderCheckout(); }));
   const f = $('#coForm');
   f.addEventListener('input', () => { for (const k of Object.keys(form)) form[k] = f.elements[k].value; });
