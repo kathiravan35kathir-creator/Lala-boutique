@@ -15,6 +15,9 @@ Create every account with the **shop owner's** email so the shop owns its websit
 
 ## Quick review link (no database yet)
 
+> **Not Netlify, Vercel static or GitHub Pages.** Those only serve files. They cannot run `server.js`,
+> so the products, the WhatsApp number and orders do not work there. Use Render (or any host that runs Node).
+
 Use this to share the site with reviewers before Supabase is set up.
 
 1. Sign in to render.com **with GitHub**, then **New**, then **Web Service**, and pick the `Lala-boutique` repository.

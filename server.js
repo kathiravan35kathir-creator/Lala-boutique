@@ -268,8 +268,8 @@ http.createServer(async (req, res) => {
     // 3D models, fonts and libraries rarely change: let browsers keep them for a day.
     const cache = /^(assets|vendor)$/.test(top) ? 'public, max-age=86400' : 'no-cache';
     const headers = { 'Content-Type': type, 'Cache-Control': cache, Vary: 'Accept-Encoding' };
-    // text files (HTML, CSS, JS, SVG, JSON) shrink ~4x with gzip: much faster on phones
-    if (/text|javascript|json|svg/.test(type) && data.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
+    // text files (HTML, CSS, JS, SVG, JSON) shrink ~4x with gzip, the 3D model ~25%: much faster on phones
+    if (/text|javascript|json|svg|gltf/.test(type) && data.length > 1024 && /\bgzip\b/.test(req.headers['accept-encoding'] || '')) {
       const key = crypto.createHash('md5').update(data).digest('hex');
       if (!gzCache.has(key)) gzCache.set(key, zlib.gzipSync(data, { level: 6 }));
       data = gzCache.get(key); headers['Content-Encoding'] = 'gzip';

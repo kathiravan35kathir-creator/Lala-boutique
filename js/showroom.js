@@ -61,13 +61,20 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // yield a frame so the loader bar can paint (timeout fallback for background tabs)
   const tick = () => new Promise((r) => { requestAnimationFrame(() => r()); setTimeout(r, 60); });
   const isSmall = Math.min(window.innerWidth, window.innerHeight) < 700;
+  // Phones and tablets (also in Chrome's "Desktop site" mode, which hides the phone's user agent),
+  // and computers with little memory or few cores, get the light version: no glow pass, no shadows,
+  // fewer lights and a lower drawing resolution. Everything else gets full quality.
+  const touchFirst = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches;
+  const weakHw = (navigator.deviceMemory && navigator.deviceMemory <= 2) || (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
+  const LITE = isSmall || touchFirst || /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || !!weakHw;
+  const Q = { lite: LITE, pr: Math.min(window.devicePixelRatio, LITE ? 1.25 : 1.75), maxPr: Math.min(window.devicePixelRatio, LITE ? 1.6 : 1.75), minPr: LITE ? 0.7 : 1 };
 
   // ---------- renderer ----------
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, isSmall ? 1.5 : 1.75));
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: LITE, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Q.pr);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 0.95;
-  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.enabled = !LITE;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
@@ -792,17 +799,16 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // =====================================================================
   const updaters = [];
   const faces = {}; // stationId -> talking / glance state of that saleswoman
-  try {
-    await buildStaff();
-  } catch (err) {
-    console.warn('Staff model could not be loaded:', err);
-  }
+  // The shop opens right away; the saleswomen appear as soon as their model has downloaded.
+  let markBuilt; const shopBuilt = new Promise((r) => { markBuilt = r; });
+  buildStaff().catch((err) => console.warn('Staff model could not be loaded:', err));
 
   async function buildStaff() {
     // A drop-in model wins: put a fully dressed woman at assets/models/saleswoman.glb
     let url = 'assets/models/Michelle.glb', custom = false;
     try { const r = await fetch('assets/models/saleswoman.glb', { method: 'HEAD' }); if (r.ok) { url = 'assets/models/saleswoman.glb'; custom = true; } } catch { /* default model */ }
     const gltf = await new GLTFLoader().loadAsync(url);
+    await shopBuilt; // the rest of the shop (lights, screen, camera) must exist first
     const base = gltf.scene;
     const bones = {};
     let skinned = null;
@@ -1748,28 +1754,56 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // =====================================================================
   // LIGHTING
   // =====================================================================
-  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x80523e, 0.62));
+  scene.add(new THREE.HemisphereLight(0xfff0dc, 0x80523e, LITE ? 0.78 : 0.62));
   const spot = (x, y, z, tx, ty, tz, I, shadow, angle = 0.5) => {
     const s = new THREE.SpotLight(0xffe6c6, I, 14, angle, 0.7, 1.6);
     s.position.set(x, y, z); s.target.position.set(tx, ty, tz);
     if (shadow) { s.castShadow = true; s.shadow.mapSize.set(1024, 1024); s.shadow.bias = -0.0004; s.shadow.radius = 4; }
     scene.add(s, s.target); return s;
   };
-  spot(0.6, HALL.h - 0.1, BILL.z + 1.0, BILL.x, 1.0, BILL.z, 34, !isSmall);
-  SALES.forEach((t, i) => spot(t.side * 0.4, HALL.h - 0.1, t.z + 1.2, t.side * (TABLE_X + 0.4), 0.9, t.z, 34, i === 0 && !isSmall));
+  spot(0.6, HALL.h - 0.1, BILL.z + 1.0, BILL.x, 1.0, BILL.z, 34, !LITE);
+  SALES.forEach((t, i) => spot(t.side * 0.4, HALL.h - 0.1, t.z + 1.2, t.side * (TABLE_X + 0.4), 0.9, t.z, 34, i === 0 && !LITE));
   spot(0, HALL.h - 0.1, HALL.zMin + 4, 0, 1.8, HALL.zMin + 0.4, 34, false);
   const pt = (x, y, z, I, d) => { const l = new THREE.PointLight(0xffd6a0, I, d, 1.6); l.position.set(x, y, z); scene.add(l); };
   pt(0, 3.0, RINGZ, 12, 12); pt(0, 3.4, 7.5, 8, 10); pt(0, 3.4, -4, 9, 11); pt(0, 3.4, -10, 8, 10);
-  pt(-3.8, 2.6, 0, 4, 6); pt(-3.8, 2.6, -7, 4, 6); pt(3.8, 2.6, -1, 4, 6); pt(3.8, 2.6, -8, 4, 6);
+  if (!LITE) { pt(-3.8, 2.6, 0, 4, 6); pt(-3.8, 2.6, -7, 4, 6); pt(3.8, 2.6, -1, 4, 6); pt(3.8, 2.6, -8, 4, 6); }
 
   // =====================================================================
   // POST-PROCESSING
   // =====================================================================
-  const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
-  const composer = new EffectComposer(renderer, rt);
-  composer.addPass(new RenderPass(scene, camera));
-  composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.5, 1.05));
-  composer.addPass(new OutputPass());
+  // Full quality: MSAA + a soft glow (bloom). Light version draws straight to the screen.
+  let composer = null;
+  if (!LITE) {
+    const rt = new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 });
+    composer = new EffectComposer(renderer, rt);
+    composer.addPass(new RenderPass(scene, camera));
+    composer.addPass(new UnrealBloomPass(new THREE.Vector2(1, 1), 0.32, 0.5, 1.05));
+    composer.addPass(new OutputPass());
+  }
+  const draw = (dt) => { if (composer) composer.render(dt); else renderer.render(scene, camera); };
+
+  // Keep it smooth: watch the real frame rate and lower (or raise) the drawing resolution.
+  // A computer that still cannot keep up drops the glow pass and becomes the light version.
+  const perf = { frames: 0, time: 0, slow: 0 };
+  function setPixelRatio(pr) {
+    Q.pr = Math.round(pr * 100) / 100;
+    renderer.setPixelRatio(Q.pr); if (composer) composer.setPixelRatio(Q.pr);
+    resize();
+  }
+  function watchPerf(rawDt) {
+    if (document.hidden || rawDt > 0.25) return; // background tab or a hiccup: ignore
+    perf.frames++; perf.time += rawDt;
+    if (perf.time < 1.5) return;
+    const fps = perf.frames / perf.time; perf.frames = 0; perf.time = 0;
+    if (fps < 45) {
+      perf.slow++;
+      if (Q.pr > Q.minPr + 0.01) setPixelRatio(Math.max(Q.minPr, Q.pr - (fps < 30 ? 0.25 : 0.12)));
+      else if (composer && perf.slow >= 3) { composer = null; Q.lite = true; renderer.shadowMap.enabled = false; scene.traverse((o) => { if (o.material) o.material.needsUpdate = true; }); }
+    } else {
+      perf.slow = 0;
+      if (fps > 57 && Q.pr < Q.maxPr - 0.01) setPixelRatio(Math.min(Q.maxPr, Q.pr + 0.08));
+    }
+  }
 
   // =====================================================================
   // CAMERA — scroll tour between stations, explore walk, 360 orbit
@@ -1891,7 +1925,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h, false); composer.setSize(w, h);
+    renderer.setSize(w, h, false); if (composer) composer.setSize(w, h);
     camera.aspect = w / h; camera.fov = w / h < 1 ? 66 : w / h < 1.5 ? 56 : 50; camera.updateProjectionMatrix();
     if (state.station && PRES[state.station]) {
       const v = presView(state.station);
@@ -1984,7 +2018,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     }
   }
   function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
+    const rawDt = clock.getDelta(), dt = Math.min(rawDt, 0.05), t = clock.elapsedTime;
+    watchPerf(rawDt);
     G.ring.color.setRGB(1, 0.827, 0.58).multiplyScalar(3.8 + Math.sin(t * 1.4) * 0.2);
     chandelier.rotation.y = t * 0.03;
     for (const u of updaters) u(t, dt);
@@ -1997,7 +2032,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       }
       orbit.update(dt); camPos.copy(camera.position); camTgt.copy(orbit.target);
     } else if (tween) {
-      tween.t = Math.min(1, tween.t + dt / tween.dur);
+      // real time (up to 0.2 s per frame), so a slow phone still arrives on time instead of in slow motion
+      tween.t = Math.min(1, tween.t + Math.min(rawDt, 0.2) / tween.dur);
       if (tween.walk) {
         stepWalk(tween, easeWalk(tween.t));
         if (tween.t >= 1) { camPos.copy(tween.toP); camTgt.copy(tween.toT); }
@@ -2035,7 +2071,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     }
     camera.updateMatrixWorld();
     reportScreen();
-    composer.render(dt);
+    draw(dt);
     requestAnimationFrame(frame);
   }
 
@@ -2102,7 +2138,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   };
 
   camera.position.copy(camPos); camera.lookAt(camTgt);
-  composer.render(0);
+  draw(0);
+  markBuilt();
   onProgress(1);
   notifyTour();
   requestAnimationFrame(frame);
