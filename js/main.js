@@ -499,26 +499,46 @@ async function submitOrder(e) {
   try {
     const order = await placeOrder({ items: Bag.items, customer, lang: getLang() });
     const text = whatsappText(order, customer, S.settings.shopName, getLang(), location.origin + location.pathname);
-    const wa = order.whatsapp ? `https://wa.me/${order.whatsapp}?text=${encodeURIComponent(text)}` : '';
-    if (win) { if (wa) win.location.href = wa; else win.close(); }
+    const num = order.whatsapp, msg = encodeURIComponent(text);
+    // wa.me: the fallback link (a real tap on it opens the app straight away)
+    const wa = num ? `https://wa.me/${num}?text=${msg}` : '';
+    // computers: straight into the chat on WhatsApp Web, no "Continue to chat" page
+    const waWeb = num ? `https://web.whatsapp.com/send?phone=${num}&text=${msg}` : '';
+    if (win) { if (waWeb) win.location.href = waWeb; else win.close(); }
     Bag.clear();
     co.innerHTML = `
       <div class="done-card">
         <div class="tick">✓</div>
         <h3>${esc(t('thanks'))}</h3>
         <p>${esc(t('orderNo'))} <b>${esc(order.id)}</b> · ${money(order.total)}</p>
-        ${wa ? `<p class="co-wa-note">${esc(t('waAgain'))}</p><a class="btn wa big" href="${esc(wa)}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(t('sendWa'))}</span></a>` : ''}
+        ${wa ? `<p class="co-wa-note">${esc(t('waAgain'))}</p><a class="btn wa big" href="${esc(IS_PHONE ? wa : waWeb)}" target="_blank" rel="noopener">${WA_ICON}<span>${esc(t('sendWa'))}</span></a>` : ''}
         <button class="btn" id="coMore">${esc(t('keepShopping'))}</button>
       </div>`;
     $('#coMore').addEventListener('click', () => enter('sarees'));
     const cust = customer.name.trim().split(' ')[0];
     speak(() => line(wa ? 'ordered' : 'orderedNoWa', { cust, id: order.id }));
-    if (wa && IS_PHONE) setTimeout(() => { location.href = wa; }, 350);
+    if (num && IS_PHONE) openWhatsAppApp(`whatsapp://send?phone=${num}&text=${msg}`, wa);
   } catch (ex) {
     if (win) win.close();
     btn.disabled = false; btn.innerHTML = label;
     err.textContent = ex.message;
   }
+}
+
+/** Phones: open the WhatsApp app itself with the order typed in. If the app does not open
+ *  (not installed, or the browser refused), fall back to wa.me after a moment. */
+function openWhatsAppApp(appUrl, webUrl) {
+  let left = false;
+  const gone = () => { left = true; };
+  // when WhatsApp opens, the browser page goes to the background
+  document.addEventListener('visibilitychange', gone, { once: true });
+  window.addEventListener('pagehide', gone, { once: true });
+  setTimeout(() => { location.href = appUrl; }, 300);
+  setTimeout(() => {
+    document.removeEventListener('visibilitychange', gone);
+    window.removeEventListener('pagehide', gone);
+    if (!left && document.visibilityState === 'visible') location.href = webUrl;
+  }, 2200);
 }
 
 // ---------- toast ----------
