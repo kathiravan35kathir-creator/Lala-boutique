@@ -4,7 +4,7 @@
 -- Products the owner adds from the admin page
 create table if not exists public.products (
   id             text primary key,
-  category       text not null check (category in ('sarees', 'lehengas', 'halfsarees', 'kurtis')),
+  category       text not null check (category in ('croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets', 'pants')),
   name           text not null,
   name_ta        text not null default '',
   price          integer not null default 0 check (price >= 0),

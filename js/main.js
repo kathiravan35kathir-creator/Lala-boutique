@@ -8,8 +8,8 @@ const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '
 const PER_PAGE = 16;
 const IS_PHONE = /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent) || (matchMedia('(pointer: coarse)').matches && !matchMedia('(pointer: fine)').matches);
 const WA_ICON = '<svg class="wa-ico" viewBox="0 0 32 32" aria-hidden="true"><path fill="currentColor" d="M16 3a13 13 0 0 0-11.2 19.6L3 29l6.6-1.7A13 13 0 1 0 16 3zm0 23.6a10.6 10.6 0 0 1-5.4-1.5l-.4-.2-3.9 1 1-3.8-.3-.4A10.6 10.6 0 1 1 16 26.6zm5.8-7.9c-.3-.2-1.9-.9-2.2-1s-.5-.2-.7.2-.8 1-1 1.2-.4.2-.7.1a8.7 8.7 0 0 1-4.3-3.8c-.3-.6.3-.5.9-1.7.1-.2 0-.4 0-.5l-1-2.4c-.3-.6-.5-.5-.7-.5h-.6a1.2 1.2 0 0 0-.9.4 3.6 3.6 0 0 0-1.1 2.7 6.3 6.3 0 0 0 1.3 3.3 14.4 14.4 0 0 0 5.5 4.9c2 .9 2.8.9 3.8.8a3.3 3.3 0 0 0 2.2-1.5 2.7 2.7 0 0 0 .2-1.5c-.1-.2-.3-.3-.6-.4z"/></svg>';
-const SECTIONS = ['sarees', 'lehengas', 'halfsarees', 'kurtis', 'new'];
-const DEFAULT_STAFF = { sarees: 'Priya', lehengas: 'Divya', halfsarees: 'Meena', kurtis: 'Kavya', billing: 'Lakshmi', new: 'Lala' };
+const SECTIONS = ['croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets', 'pants', 'new'];
+const DEFAULT_STAFF = { croptops: 'Divya', anarkali: 'Meena', sarees: 'Priya', shortkurtis: 'Kavya', kurtisets: 'Anitha', pants: 'Revathi', billing: 'Lakshmi', new: 'Lala' };
 
 // ---------- header search ----------
 $('#searchBtn').addEventListener('click', () => {
@@ -21,9 +21,9 @@ $('#searchBtn').addEventListener('click', () => {
 // ---------- hero slides ----------
 const slides = [
   { eyebrow: 'FESTIVE EDIT', title: 'Silk<br>Splendour', text: 'Handwoven silk sarees with rich<br>zari borders and timeless motifs.' },
-  { eyebrow: 'NEW ARRIVAL', title: 'Traditional<br>Elegance', text: 'Finely crafted sarees, lehengas<br>and ethnic wear for every occasion.' },
-  { eyebrow: 'BRIDAL COUTURE', title: 'Royal<br>Lehengas', text: 'Heirloom lehengas with intricate<br>embroidery for your special day.' },
-  { eyebrow: 'EVERYDAY GRACE', title: 'Modern<br>Heritage', text: 'Half sarees and kurtis that blend<br>tradition with effortless comfort.' },
+  { eyebrow: 'NEW ARRIVAL', title: 'Traditional<br>Elegance', text: 'Sarees, Anarkali suits, kurtis<br>and more for every occasion.' },
+  { eyebrow: 'PARTY WEAR', title: 'Graceful<br>Anarkalis', text: 'Flowing Anarkali suits with fine<br>embroidery for your special days.' },
+  { eyebrow: 'EVERYDAY STYLE', title: 'Modern<br>Comfort', text: 'Crop tops, kurti sets and pants<br>for easy everyday style.' },
 ];
 const copy = $('#heroCopy');
 const dots = $$('.dots button');

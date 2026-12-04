@@ -206,7 +206,7 @@ async function loadSettings() {
 $('#sForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = e.target.elements, staff = {};
-  for (const k of ['sarees', 'lehengas', 'halfsarees', 'kurtis', 'billing']) staff[k] = el[`staff.${k}`].value;
+  for (const k of ['croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets', 'pants', 'billing']) staff[k] = el[`staff.${k}`].value;
   try {
     const s = await call('PUT', 'api/admin/settings', { shopName: el.shopName.value, whatsapp: el.whatsapp.value, staff });
     el.whatsapp.value = s.whatsapp; $('#waWarn').hidden = !!s.whatsapp;

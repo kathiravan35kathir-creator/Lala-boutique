@@ -19,21 +19,22 @@ const TAU = Math.PI * 2;
 const HALL = { xMin: -5, xMax: 5, zMin: -13, zMax: 12.6, h: 4.2, cofferH: 4.55, cofferX: 1.5 };
 const TABLE = { w: 2.0, d: 0.85, h: 0.76 };
 const BILL = { x: 3.25, z: 5.6, w: 2.5, h: 0.92, d: 0.7 };
+// Six sections in three facing pairs down the hall.
 const SALES = [ // side -1 = left wall, +1 = right wall
-  { id: 'sarees', side: -1, z: 1.6, look: 'saree' },
-  { id: 'lehengas', side: 1, z: -1.6, look: 'lehenga' },
-  { id: 'halfsarees', side: -1, z: -4.8, look: 'half' },
-  { id: 'kurtis', side: 1, z: -8.0, look: 'kurti' },
+  { id: 'croptops', label: 'Crop Tops', side: -1, z: 2.0, look: 'croptop' },
+  { id: 'anarkali', label: 'Anarkali Suits', side: 1, z: 2.0, look: 'anarkali' },
+  { id: 'sarees', label: 'Sarees', side: -1, z: -2.2, look: 'saree' },
+  { id: 'shortkurtis', label: 'Short Kurtis', side: 1, z: -2.2, look: 'kurti' },
+  { id: 'kurtisets', label: 'Kurti Sets', side: -1, z: -6.4, look: 'kurtiset' },
+  { id: 'pants', label: 'Pants', side: 1, z: -6.4, look: 'pants' },
 ];
 const TABLE_X = 2.35;
 // camera stations along the tour (scroll moves between these)
 export const STATIONS = [
   { id: 'home', label: 'Entrance', pos: [0, 1.7, 10.2], target: [0, 1.45, -4], orbit: { target: [0, 1.4, 4], az: null } },
   { id: 'billing', label: 'Billing', pos: [-0.55, 1.62, 7.7], target: [3.4, 1.12, 5.3], orbit: { target: [3.2, 1.05, 5.6], az: -Math.PI / 2 } },
-  { id: 'sarees', label: 'Sarees', pos: [1.0, 1.6, 4.0], target: [-3.0, 1.05, 1.6], orbit: { target: [-2.6, 1.0, 1.6], az: Math.PI / 2 } },
-  { id: 'lehengas', label: 'Lehengas', pos: [-1.0, 1.6, 0.8], target: [3.0, 1.05, -1.6], orbit: { target: [2.6, 1.0, -1.6], az: -Math.PI / 2 } },
-  { id: 'halfsarees', label: 'Half Sarees', pos: [1.0, 1.6, -2.4], target: [-3.0, 1.05, -4.8], orbit: { target: [-2.6, 1.0, -4.8], az: Math.PI / 2 } },
-  { id: 'kurtis', label: 'Kurtis', pos: [-1.0, 1.6, -5.6], target: [3.0, 1.05, -8.0], orbit: { target: [2.6, 1.0, -8.0], az: -Math.PI / 2 } },
+  // a sales table: stand in front of it, a little towards the entrance, and face it
+  ...SALES.map((t) => ({ id: t.id, label: t.label, pos: [-t.side * 1.0, 1.6, t.z + 2.4], target: [t.side * 3.0, 1.05, t.z], orbit: { target: [t.side * 2.6, 1.0, t.z], az: -t.side * Math.PI / 2 } })),
   { id: 'new', label: 'New Arrivals', pos: [0, 1.65, -8.4], target: [0, 1.9, -13], orbit: { target: [0, 1.6, -11.2], az: 0 } },
 ];
 
@@ -696,6 +697,10 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     lehenga: { base: '#0b5e40', accent: '#a81d50', gold: '#d9a84f', border: 0.26 },
     half: { base: '#e7a523', accent: '#b8235a', gold: '#f1cf7a', border: 0.22 },
     kurti: { base: '#1f4f8f', accent: '#d9aa55', gold: '#e3bf73', border: 0.14, motif: 'dots' },
+    croptop: { base: '#c8436e', accent: '#f3d3dc', gold: '#e9c27a', border: 0.12, motif: 'dots' },
+    anarkali: { base: '#e8a27f', accent: '#8e1b3a', gold: '#e3bf73', border: 0.24 },
+    kurtiset: { base: '#1f6b5a', accent: '#e7a523', gold: '#e3bf73', border: 0.16, motif: 'dots' },
+    pants: { base: '#2c3a57', accent: '#c9b28a', gold: '#d9aa55', border: 0.1 },
   };
 
   // =====================================================================

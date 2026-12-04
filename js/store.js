@@ -1,10 +1,12 @@
 // Lala Boutique — catalogue, bag, language and product artwork (no 3D here).
 
 export const CATS = {
+  croptops: { en: 'Crop Tops', ta: 'க்ராப் டாப்ஸ்' },
+  anarkali: { en: 'Anarkali Suits', ta: 'அனார்கலி சூட்' },
   sarees: { en: 'Sarees', ta: 'புடவைகள்' },
-  lehengas: { en: 'Lehengas', ta: 'லெஹங்கா' },
-  halfsarees: { en: 'Half Sarees', ta: 'தாவணி' },
-  kurtis: { en: 'Kurtis', ta: 'குர்திகள்' },
+  shortkurtis: { en: 'Short Kurtis', ta: 'ஷார்ட் குர்தி' },
+  kurtisets: { en: 'Kurti Sets', ta: 'குர்தி செட்' },
+  pants: { en: 'Pants', ta: 'பேண்ட்ஸ்' },
   new: { en: 'New Arrivals', ta: 'புதிய வரவுகள்' },
   billing: { en: 'Billing', ta: 'பில்லிங்' },
 };
@@ -175,13 +177,18 @@ export function productImage(p, i = 0) {
     g.save(); pallu(); g.clip(); g.strokeStyle = gold; g.lineWidth = 3;
     for (let y = 120; y < 340; y += 28) { g.beginPath(); g.moveTo(120, y); g.quadraticCurveTo(250, y - 18, 360, y + 6); g.stroke(); }
     g.restore();
-  } else if (p.category === 'kurtis') {
+  } else if (p.category === 'pants') {
+    const legs = () => { g.beginPath(); g.moveTo(150, 80); g.lineTo(330, 80); g.lineTo(370, 540); g.lineTo(262, 540); g.lineTo(240, 230); g.lineTo(218, 540); g.lineTo(110, 540); g.closePath(); };
+    fabric(legs, base);
+    g.fillStyle = acc; g.fillRect(150, 80, 180, 34); g.fillStyle = gold; g.fillRect(150, 110, 180, 4);
+    g.strokeStyle = 'rgba(0,0,0,.18)'; g.lineWidth = 3; g.beginPath(); g.moveTo(240, 114); g.lineTo(240, 230); g.stroke();
+  } else if (p.category === 'shortkurtis' || p.category === 'kurtisets' || p.category === 'kurtis') {
     const k = () => { g.beginPath(); g.moveTo(180, 70); g.quadraticCurveTo(240, 110, 300, 70); g.lineTo(380, 105); g.lineTo(420, 250); g.lineTo(372, 262); g.lineTo(345, 180); g.lineTo(370, 530); g.lineTo(110, 530); g.lineTo(135, 180); g.lineTo(108, 262); g.lineTo(60, 250); g.lineTo(100, 105); g.closePath(); };
     fabric(k, base);
     g.save(); k(); g.clip(); band(500, 30); g.fillStyle = acc; g.beginPath(); g.moveTo(205, 82); g.lineTo(240, 170); g.lineTo(275, 82); g.closePath(); g.fill(); g.restore();
     g.strokeStyle = gold; g.lineWidth = 4; g.beginPath(); g.moveTo(205, 82); g.lineTo(240, 170); g.lineTo(275, 82); g.stroke();
   } else {
-    // lehenga / half saree: blouse + flared skirt (+ davani for half sarees)
+    // crop top / Anarkali: fitted top + flared skirt
     const skirt = () => { g.beginPath(); g.moveTo(170, 200); g.lineTo(310, 200); g.quadraticCurveTo(380, 360, 440, 540); g.quadraticCurveTo(240, 575, 40, 540); g.quadraticCurveTo(100, 360, 170, 200); g.closePath(); };
     fabric(skirt, base);
     g.save(); skirt(); g.clip(); band(480, 80);
@@ -190,11 +197,6 @@ export function productImage(p, i = 0) {
     const blouse = () => { g.beginPath(); g.moveTo(180, 70); g.quadraticCurveTo(240, 100, 300, 70); g.lineTo(350, 95); g.lineTo(330, 150); g.lineTo(310, 190); g.lineTo(170, 190); g.lineTo(150, 150); g.lineTo(130, 95); g.closePath(); };
     fabric(blouse, acc);
     g.fillStyle = gold; g.fillRect(166, 186, 148, 10);
-    if (p.category === 'halfsarees') {
-      const dav = () => { g.beginPath(); g.moveTo(290, 70); g.lineTo(340, 90); g.quadraticCurveTo(250, 260, 120, 330); g.lineTo(100, 300); g.quadraticCurveTo(220, 220, 290, 70); g.closePath(); };
-      g.globalAlpha = 0.9; fabric(dav, acc); g.globalAlpha = 1;
-      g.strokeStyle = gold; g.lineWidth = 4; g.beginPath(); g.moveTo(340, 90); g.quadraticCurveTo(250, 260, 120, 330); g.stroke();
-    }
   }
   const url = c.toDataURL('image/jpeg', 0.86);
   artCache.set(key, url);

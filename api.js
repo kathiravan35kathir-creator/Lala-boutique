@@ -8,12 +8,14 @@
 const crypto = require('crypto');
 const db = require('./db');
 
-const CATEGORIES = ['sarees', 'lehengas', 'halfsarees', 'kurtis'];
+const CATEGORIES = ['croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets', 'pants'];
+// sections used before December 2026, and where their products belong now
+const OLD_CATEGORY = { lehengas: 'anarkali', halfsarees: 'croptops', kurtis: 'shortkurtis' };
 const DEFAULT_SETTINGS = {
   shopName: 'Lala Boutique',
   whatsapp: '',
   currency: '₹',
-  staff: { sarees: 'Priya', lehengas: 'Divya', halfsarees: 'Meena', kurtis: 'Kavya', billing: 'Lakshmi', new: 'Lala' },
+  staff: { croptops: 'Divya', anarkali: 'Meena', sarees: 'Priya', shortkurtis: 'Kavya', kurtisets: 'Anitha', pants: 'Revathi', billing: 'Lakshmi', new: 'Lala' },
 };
 
 // 919876543210 style; a 10-digit Indian mobile gets 91 in front. '' if it doesn't look like a number.
@@ -25,7 +27,8 @@ function normWhatsapp(v) {
 // WHATSAPP_NUMBER (host setting) is used until the owner saves a number on the admin page.
 const ENV_WHATSAPP = normWhatsapp(process.env.WHATSAPP_NUMBER);
 async function settings() {
-  const s = { ...DEFAULT_SETTINGS, ...((await db.getSettings()) || {}) };
+  const saved = (await db.getSettings()) || {};
+  const s = { ...DEFAULT_SETTINGS, ...saved, staff: { ...DEFAULT_SETTINGS.staff, ...(saved.staff || {}) } };
   if (!s.whatsapp) s.whatsapp = ENV_WHATSAPP;
   return s;
 }
@@ -102,7 +105,7 @@ const num = (v) => { const n = Number(v); return Number.isFinite(n) && n >= 0 ? 
 function cleanProduct(p, id) {
   return {
     id,
-    category: CATEGORIES.includes(p.category) ? p.category : 'sarees',
+    category: CATEGORIES.includes(p.category) ? p.category : OLD_CATEGORY[p.category] || 'sarees',
     name: str(p.name, 120) || 'Untitled',
     nameTa: str(p.nameTa, 120),
     price: num(p.price),
@@ -121,18 +124,21 @@ function cleanProduct(p, id) {
   };
 }
 
+// products saved under an old section show in the section that replaced it
+const listProducts = async () => (await db.listProducts()).map((p) => (OLD_CATEGORY[p.category] ? { ...p, category: OLD_CATEGORY[p.category] } : p));
+
 // ---------- routes ----------
 async function route({ method: m, url, headers, body: raw, ip }) {
   const ok = (json) => ({ status: 200, json });
   const err = (status, error) => ({ status, json: { error } });
   const body = (limit) => parseBody(raw, limit);
 
-  if (url === '/api/products' && m === 'GET') return ok(await db.listProducts());
+  if (url === '/api/products' && m === 'GET') return ok(await listProducts());
   if (url === '/api/settings' && m === 'GET') { const s = await settings(); return ok({ shopName: s.shopName, currency: s.currency, staff: s.staff, hasWhatsapp: !!s.whatsapp, whatsapp: s.whatsapp }); }
 
   if (url === '/api/orders' && m === 'POST') {
     const b = body(200 * 1024);
-    const products = await db.listProducts();
+    const products = await listProducts();
     const wanted = (Array.isArray(b.items) ? b.items : []).slice(0, 50).map((it) => ({ it, p: products.find((x) => x.id === (it && it.id)) })).filter((x) => x.p);
     for (const { it, p } of wanted) {
       if (p.stock === 0) return err(409, `Sorry, ${p.name} is sold out. Please remove it from your bag.`);

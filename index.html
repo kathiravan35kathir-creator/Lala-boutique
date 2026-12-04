@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Lala Boutique · Traditional Elegance</title>
-<meta name="description" content="Lala Boutique — finely crafted sarees, lehengas, half sarees and kurtis for every occasion.">
+<meta name="description" content="Lala Boutique — crop tops, Anarkali suits, sarees, kurtis, kurti sets and pants.">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="theme-color" content="#5c1834">
 <link rel="stylesheet" href="css/style.css">
@@ -54,7 +54,7 @@
   </div>
 
   <div class="search-bar" id="searchBar">
-    <input type="search" placeholder="Search sarees, lehengas, kurtis…" aria-label="Search">
+    <input type="search" placeholder="Search sarees, kurtis, Anarkali…" aria-label="Search">
   </div>
 </header>
 
@@ -71,7 +71,7 @@
   <section class="hero-copy" id="heroCopy">
     <p class="eyebrow"><span id="slideEyebrow">NEW ARRIVAL</span><i></i></p>
     <h1 id="slideTitle">Traditional<br>Elegance</h1>
-    <p class="lede" id="slideText">Finely crafted sarees, lehengas<br>and ethnic wear for every occasion.</p>
+    <p class="lede" id="slideText">Sarees, Anarkali suits, kurtis<br>and more for every occasion.</p>
     <a href="#" class="cta" id="shopBtn">Shop Collection
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h15M13 6l6 6-6 6"/></svg>
     </a>
@@ -132,21 +132,29 @@
   <div class="explore-hint" id="exploreHint">Drag to look around · Scroll to move · <button id="exitExplore">Exit</button></div>
 
   <nav class="cats" aria-label="Categories">
-    <button class="cat active" data-focus="sarees">
+    <button class="cat active" data-focus="croptops">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M17 12c2 2 4 3 7 3s5-1 7-3l7 4-3 7-4-2v10H17V21l-4 2-3-7z"/><path d="M17 27h14"/></svg>
+      <span>Crop Tops</span>
+    </button>
+    <button class="cat" data-focus="anarkali">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M19 5c1 3 3 4 5 4s4-1 5-4"/><path d="M19 5l-4 4 2 5 3-1-1 6c-5 7-8 15-9 24h30c-1-9-4-17-9-24l-1-6 3 1 2-5-4-4"/><path d="M19 19h10M12 38c4 1 8 1 12 0s8-1 12 0"/></svg>
+      <span>Anarkali Suits</span>
+    </button>
+    <button class="cat" data-focus="sarees">
       <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="21" cy="7" r="3.4"/><path d="M17 13c-2 6-3 14-4 30h18c0-10-2-20-4-27"/><path d="M17 13c5 2 9 6 11 12M28 13l6 9-4 6"/><path d="M19 22c3 4 5 10 6 21M15 32c4 1 8 4 10 11"/></svg>
       <span>Sarees</span>
     </button>
-    <button class="cat" data-focus="lehengas">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M20 4v4M28 4v4M19 8c0 4 1 7 2 10h6c1-3 2-6 2-10"/><path d="M19 8c2 2 8 2 10 0"/><path d="M21 18 9 43h30L27 18z"/><path d="M15 31c3-1 6 1 9-1s6 1 9 0M10 41c5-1 9 1 14 0s9 1 14 0"/></svg>
-      <span>Lehengas</span>
+    <button class="cat" data-focus="shortkurtis">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 7c1 3 3 5 6 5s5-2 6-5l9 4 4 11-6 2-2-6v19H13V18l-2 6-6-2 4-11z"/><path d="M24 12v7"/></svg>
+      <span>Short Kurtis</span>
     </button>
-    <button class="cat" data-focus="halfsarees">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 4c0 3 2 5 6 5s6-2 6-5"/><path d="M18 4c-2 4-3 8-1 12h14c2-4 1-8-1-12"/><path d="M17 16c-3 7-7 17-9 27h32c-2-10-6-20-9-27z"/><path d="M12 36c4 2 8 2 12 0s8-2 12 0"/></svg>
-      <span>Half Sarees</span>
+    <button class="cat" data-focus="kurtisets">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 4c1 2.5 3 4 6 4s5-1.5 6-4l8 3.5 3 9-5 1.5-2-5v16H14V13l-2 5-5-1.5 3-9z"/><path d="M24 8v6M17 33v11h6l1-8 1 8h6V33"/></svg>
+      <span>Kurti Sets</span>
     </button>
-    <button class="cat" data-focus="kurtis">
-      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M18 5c1 3 3 5 6 5s5-2 6-5l9 4 4 12-6 2-2-6v26H13V17l-2 6-6-2 4-12z"/><path d="M24 10v8"/></svg>
-      <span>Kurtis</span>
+    <button class="cat" data-focus="pants">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M15 6h18l3 38h-8l-4-26-4 26h-8z"/><path d="M15 11h18M24 11v7"/></svg>
+      <span>Pants</span>
     </button>
     <button class="cat" data-focus="new">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M22 6c1 8 4 11 12 12-8 1-11 4-12 12-1-8-4-11-12-12 8-1 11-4 12-12z"/><path d="M36 26c.5 4 2 5.5 6 6-4 .5-5.5 2-6 6-.5-4-2-5.5-6-6 4-.5 5.5-2 6-6zM12 31c.4 3 1.5 4 4.5 4.5-3 .4-4 1.5-4.5 4.5-.4-3-1.5-4-4.5-4.5 3-.4 4-1.5 4.5-4.5z"/></svg>
