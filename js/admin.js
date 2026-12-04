@@ -22,6 +22,7 @@ const touchOnly = matchMedia('(pointer: coarse)').matches && !matchMedia('(point
 async function boot() {
   if (touchOnly || Math.min(screen.width, screen.height) < 600) { $('#pcOnly').hidden = false; return; }
   const st = await fetch('api/admin/status', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json());
+  $('#pwForm').hidden = !!st.locked; // password fixed by the host (ADMIN_PASSWORD)
   if (st.authed) return openApp();
   showAuth(st.setup);
 }

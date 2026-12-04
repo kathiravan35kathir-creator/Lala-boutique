@@ -5,6 +5,7 @@
 //   • With SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY set (in .env or the host's settings):
 //     products, orders, settings and the admin password in Supabase; photos in Supabase Storage.
 //   • Otherwise: JSON files in ./data and photos in ./uploads (good for testing on your computer).
+// ADMIN_PASSWORD (optional) fixes the admin password, so a public link can't be taken over.
 const http = require('http');
 const fs = require('fs');
 const path = require('path');
@@ -37,8 +38,17 @@ const settings = async () => ({ ...DEFAULT_SETTINGS, ...((await db.getSettings()
 const sessions = new Map(); // token -> expiry
 const SESSION_MS = 12 * 60 * 60 * 1000;
 const hashPw = (pw, salt) => crypto.scryptSync(pw, salt, 64).toString('hex');
+// ADMIN_PASSWORD (set on the host, e.g. Render → Environment) locks the admin login to that password:
+// nobody can create or change it from the website. Without it, the first visit to /admin.html sets it.
+let ENV_ADMIN = null;
+if (process.env.ADMIN_PASSWORD) {
+  if (process.env.ADMIN_PASSWORD.length < 6) { console.error('ADMIN_PASSWORD must be at least 6 characters.'); process.exit(1); }
+  const salt = crypto.randomBytes(16).toString('hex');
+  ENV_ADMIN = { salt, hash: hashPw(process.env.ADMIN_PASSWORD, salt) };
+}
+const adminRecord = async () => ENV_ADMIN || (await db.getAdmin());
 async function checkPw(pw) {
-  const a = await db.getAdmin();
+  const a = await adminRecord();
   if (!a || typeof pw !== 'string') return false;
   const h = Buffer.from(hashPw(pw, a.salt), 'hex');
   return crypto.timingSafeEqual(h, Buffer.from(a.hash, 'hex'));
@@ -139,9 +149,9 @@ async function api(req, res, url) {
 
   // ----- admin (computers only) -----
   if (url.startsWith('/api/admin/') && isMobile(req)) return send(res, 403, { error: 'The admin panel opens only on a computer.' });
-  if (url === '/api/admin/status' && m === 'GET') return send(res, 200, { setup: !!(await db.getAdmin()), authed: authed(req) });
+  if (url === '/api/admin/status' && m === 'GET') return send(res, 200, { setup: !!(await adminRecord()), authed: authed(req), locked: !!ENV_ADMIN });
   if (url === '/api/admin/setup' && m === 'POST') {
-    if (await db.getAdmin()) return send(res, 409, { error: 'Admin password is already set.' });
+    if (await adminRecord()) return send(res, 409, { error: 'Admin password is already set.' });
     const b = await readBody(req, 4096);
     if (str(b.password, 200).length < 6) return send(res, 400, { error: 'Use at least 6 characters.' });
     await setPw(b.password); return send(res, 200, { token: newSession() });
@@ -158,6 +168,7 @@ async function api(req, res, url) {
   if (url === '/api/admin/logout' && m === 'POST') { sessions.delete((req.headers.authorization || '').replace(/^Bearer /, '')); return send(res, 200, { ok: true }); }
   if (url === '/api/admin/password' && m === 'POST') {
     const b = await readBody(req, 4096);
+    if (ENV_ADMIN) return send(res, 400, { error: 'The password is set in the hosting settings (ADMIN_PASSWORD). Change it there.' });
     if (!(await checkPw(b.current))) return send(res, 401, { error: 'Current password is wrong.' });
     if (str(b.password, 200).length < 6) return send(res, 400, { error: 'Use at least 6 characters.' });
     await setPw(b.password); return send(res, 200, { ok: true });

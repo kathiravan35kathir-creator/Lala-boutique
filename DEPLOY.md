@@ -13,6 +13,29 @@ Create every account with the **shop owner's** email so the shop owns its websit
 
 ---
 
+## Quick review link (no database yet)
+
+Use this to share the site with reviewers before Supabase is set up.
+
+1. Sign in to render.com **with GitHub**, then **New**, then **Web Service**, and pick the `Lala-boutique` repository.
+2. Settings:
+   - Region: **Singapore**
+   - Runtime: **Node**
+   - Build command: *(leave empty)*
+   - Start command: `node server.js`
+   - Instance type: **Free**
+3. Under **Environment**, add `ADMIN_PASSWORD` with a password of at least 6 characters.
+   Without it, whoever opens `/admin.html` first would choose the admin password.
+4. **Create Web Service**, then send the `https://….onrender.com` link to the reviewers.
+
+On the free plan:
+- The site sleeps after 15 minutes with no visitors, and the next visit waits about a minute.
+- Orders and admin changes are wiped on every restart or redeploy.
+
+When you are ready to go live, add the Supabase keys (section 1) and switch the instance to **Starter**.
+
+---
+
 ## 1. Supabase: database and photos
 
 1. Go to supabase.com, sign up, then **New project**.
@@ -60,6 +83,8 @@ Create every account with the **shop owner's** email so the shop owns its websit
 3. Under **Environment**, add:
    - `SUPABASE_URL` = the project URL
    - `SUPABASE_SERVICE_ROLE_KEY` = the service_role key
+   - `ADMIN_PASSWORD` = the admin password. Optional, but recommended: it stops anyone else from setting one.
+     The password can then be changed only here, not from the admin page.
 4. **Create Web Service**. After a few minutes the site is live at `https://<name>.onrender.com`.
 
 ## 5. Domain
@@ -73,7 +98,8 @@ Create every account with the **shop owner's** email so the shop owns its websit
 
 ## 6. Before telling customers
 
-1. Open `https://your-domain/admin.html` on a computer and **create the admin password**.
+1. Open `https://your-domain/admin.html` on a computer and log in with `ADMIN_PASSWORD`.
+   If you did not set `ADMIN_PASSWORD`, create the admin password now.
 2. In **Settings**, enter the shop's **WhatsApp number** and the saleswomen's names.
 3. Delete the sample products. Add the real ones with photos: front, back, pallu, border, and someone wearing it.
 4. On a phone, open the site, add something to the bag, **Finish Shopping**, then **Place Order**.
