@@ -1,0 +1,13 @@
+# secrets
+.env
+
+# local data (the live site keeps these in Supabase)
+data/admin.json
+data/orders.json
+data/settings.json
+data/*.tmp
+uploads/
+
+# tools
+node_modules/
+.claude/

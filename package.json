@@ -1,0 +1,14 @@
+{
+  "name": "lala-boutique",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lala Boutique 3D showroom shop with WhatsApp orders and an admin page",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "seed": "node scripts/seed-supabase.js"
+  },
+  "engines": {
+    "node": ">=20.12"
+  }
+}

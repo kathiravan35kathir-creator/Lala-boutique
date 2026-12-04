@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Lala Boutique · Admin</title>
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<meta name="theme-color" content="#5c1834">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<section class="auth" id="pcOnly" hidden>
+  <div class="auth-card" style="text-align:center">
+    <p class="brand" style="justify-content:center">Lala</p>
+    <h1>The admin panel opens only on a computer.</h1>
+    <p class="muted">அட்மின் பேனல் கம்ப்யூட்டரில் மட்டுமே திறக்கும்.</p>
+    <a class="muted small" href="./">← Back to the shop</a>
+  </div>
+</section>
+
+<!-- login / first-time setup -->
+<section class="auth" id="auth" hidden>
+  <form class="auth-card" id="authForm">
+    <p class="brand">Lala <small>BOUTIQUE · ADMIN</small></p>
+    <h1 id="authTitle">Admin login</h1>
+    <p class="muted" id="authHint">Enter the admin password to manage your shop.</p>
+    <input type="password" id="authPw" autocomplete="current-password" placeholder="Password" required minlength="6">
+    <input type="password" id="authPw2" autocomplete="new-password" placeholder="Type the password again" hidden>
+    <p class="err" id="authErr"></p>
+    <button class="btn primary" type="submit" id="authBtn">Log in</button>
+    <a class="muted small" href="./">← Back to the shop</a>
+  </form>
+</section>
+
+<!-- dashboard -->
+<div class="app" id="app" hidden>
+  <header class="top">
+    <p class="brand">Lala <small>BOUTIQUE · ADMIN</small></p>
+    <nav class="tabs" role="tablist">
+      <button data-tab="products" class="on">Products</button>
+      <button data-tab="orders">Orders <b id="newOrders" hidden></b></button>
+      <button data-tab="settings">Settings</button>
+    </nav>
+    <div class="top-right">
+      <a class="btn" href="./" target="_blank" rel="noopener">View shop</a>
+      <button class="btn" id="logout">Log out</button>
+    </div>
+  </header>
+
+  <main>
+    <p class="warn" id="waWarn" hidden>⚠ No WhatsApp number is set, so customers' orders cannot reach your WhatsApp. <button class="btn" id="waFix">Set it now</button></p>
+    <!-- PRODUCTS -->
+    <section class="tab" id="tab-products">
+      <div class="bar">
+        <input type="search" id="pSearch" placeholder="Search products…">
+        <select id="pCat">
+          <option value="">All sections</option>
+          <option value="sarees">Sarees</option><option value="lehengas">Lehengas</option>
+          <option value="halfsarees">Half Sarees</option><option value="kurtis">Kurtis</option>
+          <option value="new">New Arrivals</option>
+        </select>
+        <button class="btn primary" id="pAdd">+ Add product</button>
+      </div>
+      <div class="plist" id="plist"></div>
+    </section>
+
+    <!-- ORDERS -->
+    <section class="tab" id="tab-orders" hidden>
+      <div class="bar"><select id="oStatus"><option value="">All orders</option><option>new</option><option>confirmed</option><option>shipped</option><option>delivered</option><option>cancelled</option></select><button class="btn" id="oReload">Refresh</button></div>
+      <div class="olist" id="olist"></div>
+    </section>
+
+    <!-- SETTINGS -->
+    <section class="tab" id="tab-settings" hidden>
+      <form class="card" id="sForm">
+        <h2>Shop</h2>
+        <label>Shop name<input name="shopName" required></label>
+        <label>WhatsApp number for orders <small>with country code, e.g. 919876543210</small><input name="whatsapp" inputmode="tel" placeholder="91XXXXXXXXXX"></label>
+        <h2>Saleswomen's names</h2>
+        <div class="grid2">
+          <label>Sarees<input name="staff.sarees"></label>
+          <label>Lehengas<input name="staff.lehengas"></label>
+          <label>Half Sarees<input name="staff.halfsarees"></label>
+          <label>Kurtis<input name="staff.kurtis"></label>
+          <label>Billing<input name="staff.billing"></label>
+        </div>
+        <p class="ok" id="sMsg"></p>
+        <button class="btn primary">Save settings</button>
+      </form>
+      <form class="card" id="pwForm">
+        <h2>Change password</h2>
+        <label>Current password<input type="password" name="current" autocomplete="current-password" required></label>
+        <label>New password<input type="password" name="password" autocomplete="new-password" required minlength="6"></label>
+        <p class="ok" id="pwMsg"></p>
+        <button class="btn">Change password</button>
+      </form>
+    </section>
+  </main>
+</div>
+
+<!-- product editor -->
+<dialog class="editor" id="editor">
+  <form id="pForm" method="dialog">
+    <header><h2 id="edTitle">Add product</h2><button type="button" class="x" id="edClose" aria-label="Close">×</button></header>
+    <div class="ed-body">
+      <div class="ed-photos">
+        <p class="lbl">Photos <small>(up to 8 · ★ = cover photo)</small></p>
+        <p class="muted small">Add every angle: front, back, pallu / dupatta, border close-up, blouse, someone wearing it. Customers can swipe through them and zoom in.</p>
+        <div class="photos" id="photos"></div>
+        <label class="upload">+ Add photos<input type="file" id="pFiles" accept="image/jpeg,image/png,image/webp" multiple hidden></label>
+        <p class="muted small" id="upMsg"></p>
+        <p class="lbl">Card colours <small>(used when there is no photo)</small></p>
+        <div class="row"><label class="col">Main<input type="color" name="swatch" value="#8e1b3a"></label><label class="col">Border<input type="color" name="accent" value="#d9aa55"></label></div>
+      </div>
+      <div class="ed-fields">
+        <div class="grid2">
+          <label>Name (English)<input name="name" required maxlength="120"></label>
+          <label>Name (Tamil)<input name="nameTa" maxlength="120"></label>
+          <label>Section<select name="category"><option value="sarees">Sarees</option><option value="lehengas">Lehengas</option><option value="halfsarees">Half Sarees</option><option value="kurtis">Kurtis</option></select></label>
+          <label class="check"><input type="checkbox" name="isNew"> Show in New Arrivals</label>
+          <label>Price (₹)<input name="price" type="number" min="0" required></label>
+          <label>MRP (₹) <small>optional, shows a discount</small><input name="mrp" type="number" min="0"></label>
+          <label>Fabric<input name="fabric" maxlength="80" placeholder="Pure Kanchipuram silk"></label>
+          <label>Colour<input name="color" maxlength="60" placeholder="Temple red"></label>
+          <label>Sizes <small>comma separated</small><input name="sizes" placeholder="S, M, L, XL  or  Free size"></label>
+          <label>Stock<input name="stock" type="number" min="0" value="1"></label>
+        </div>
+        <label>What the saleswoman says (English)<textarea name="description" rows="3" maxlength="1200"></textarea></label>
+        <label>What the saleswoman says (Tamil)<textarea name="descriptionTa" rows="3" maxlength="1200"></textarea></label>
+      </div>
+    </div>
+    <footer>
+      <button type="button" class="btn danger" id="pDelete" hidden>Delete</button>
+      <p class="err" id="pErr"></p>
+      <button type="button" class="btn" id="pCancel">Cancel</button>
+      <button type="submit" class="btn primary" id="pSave">Save product</button>
+    </footer>
+  </form>
+</dialog>
+
+<script type="module" src="js/admin.js"></script>
+</body>
+</html>
