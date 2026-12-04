@@ -25,6 +25,13 @@ async function boot() {
   try { st = await fetch('api/admin/status', { headers: { Authorization: `Bearer ${token}` } }).then((r) => r.json()); }
   catch { showAuth(true); $('#authErr').textContent = 'Cannot reach the shop server. Please try again in a minute.'; return; }
   $('#pwForm').hidden = !!st.locked; // password fixed by the host (ADMIN_PASSWORD)
+  if (st.readOnly && !st.setup) { // Netlify without ADMIN_PASSWORD: a password can't be created from here
+    showAuth(true);
+    $('#authTitle').textContent = 'Admin password not set yet';
+    $('#authHint').innerHTML = 'In <b>Netlify → Site configuration → Environment variables</b>, add <b>ADMIN_PASSWORD</b> (at least 6 characters), then <b>Deploys → Trigger deploy</b>. After that, log in here with that password.';
+    $('#authPw').hidden = $('#authBtn').hidden = true; $('#authPw').required = false;
+    return;
+  }
   if (st.readOnly) { // Netlify without Supabase: products can be seen but not saved
     const n = document.createElement('p');
     n.className = 'ro-note';
