@@ -415,6 +415,30 @@ body.outside .cats{transform:translate(-50%,40px)}
 .about-in{background:var(--plum);color:#fbf1e4;border:0}
 .about-wa{border:1.5px solid #1f8f4e;color:#1f7a44;background:#fff}
 .about-wa[hidden]{display:none}
+/* About side panel: right of the shop front, turned a little towards the middle */
+.about-side{position:absolute;z-index:8;right:2.5vw;top:calc(var(--hdr,88px) + 9vh);max-height:calc(100% - var(--hdr,88px) - 18vh);width:min(330px,24vw);perspective:1400px;pointer-events:none}
+.about-side[hidden]{display:none}
+.about-side-in{max-height:100%;box-sizing:border-box;padding:24px 22px;border-radius:16px;background:rgba(250,243,234,.94);border:1.5px solid rgba(185,138,78,.75);box-shadow:-14px 18px 40px rgba(30,5,15,.3);color:#3d2530;overflow:auto;pointer-events:auto;
+  transform-origin:right center;transform:rotateY(-16deg) translateX(40px);opacity:0;transition:opacity .7s .15s,transform .8s .15s}
+.about-side.show .about-side-in{transform:rotateY(-11deg);opacity:1}
+.about-side-body{margin-top:12px;font-size:14px;line-height:1.6}
+.about-side-body:empty{display:none}
+.powered{margin:0;font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:#9a6b3c;font-weight:500}
+.powered-link{display:inline-block;margin-top:4px;font:600 19px Poppins,sans-serif;color:var(--plum);text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/0 1.5px no-repeat;transition:color .25s,background-size .3s;cursor:pointer}
+.powered-link:hover,.powered-link:focus-visible{color:#3b6fe0;background-size:100% 1.5px;outline:0}
+.powered-mini{display:none;margin:12px 0 0;font-size:11.5px;color:#7a6168}
+.powered-mini .powered-link{font-size:12.5px;margin:0}
+.company-card .about-side-in{display:flex;flex-direction:column;gap:10px;border-color:rgba(91,140,255,.55)}
+.company-name{margin:0;font:700 28px/1.15 Poppins,sans-serif;background:linear-gradient(90deg,#3b82f6,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
+.company-text{margin:0;font-size:14px;line-height:1.6}
+.company-card .about-in{align-self:flex-start}
+@media (max-width:1040px){
+  #aboutSide{display:none}
+  .powered-mini{display:block}
+  .company-card{top:auto;left:16px;right:16px;bottom:16px;width:auto;perspective:none}
+  .company-card .about-side-in{transform:translateY(24px)}
+  .company-card.show .about-side-in{transform:none}
+}
 /* wide screens: card sits bottom-left so the shop front and its windows stay in view */
 @media (min-width:1041px){.about-card{left:32px;bottom:32px;width:400px;transform:translateY(24px);text-align:left;padding:20px 22px 18px}.about-card.show{transform:none}.about-card h2{font-size:30px}.about-text{font-size:13.5px}.about-actions{justify-content:flex-start}}
 @media (max-width:720px){

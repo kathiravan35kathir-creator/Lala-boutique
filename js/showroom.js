@@ -639,6 +639,108 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     neighbour(FX, 15.6, 8.2, '#e2cdb9', '#9e7a62', 'OPTICALS', 23);
     neighbour(15.6, 26, 7.2, '#d2d6c8', '#7f8b6e', 'BAKERY', 24);
 
+    // =================================================================
+    // BYTBETA SOLUTIONS: a glass corporate tower across the road
+    // (the company that built this site; seen from the About view)
+    // =================================================================
+    {
+      const ZK = Z0 + T + 25, ZB = ZK + 2.4;   // far kerb, tower front face
+      const tw = 14, th = 17.2, pod = 4.6;     // tower width, height, lobby height
+      // far pavement + kerb
+      const fp = new THREE.Mesh(new THREE.PlaneGeometry(64, 6), new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.9, emissive: 0xc9c2b6, emissiveIntensity: 0.3 }));
+      fp.rotation.x = -Math.PI / 2; fp.position.set(0, -0.12, ZK + 3); add(fp);
+      box(64, 0.16, 0.16, new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.9, emissive: 0xb9b2a6, emissiveIntensity: 0.25 }), 0, -0.18, ZK);
+      // curtain-wall glass: sky reflection, mullions, floor bands, a few lit offices
+      const glassTex = (W, H, seed, deep) => canvasTex(Math.round(W * 48), Math.round(H * 48), (g, w, h) => {
+        const rr = rng(seed), m = 48;
+        const gr = g.createLinearGradient(0, 0, w * 0.4, h);
+        gr.addColorStop(0, deep ? '#5f86ad' : '#9cc7ea'); gr.addColorStop(0.45, deep ? '#2f4f74' : '#4f86b8'); gr.addColorStop(1, deep ? '#1c3350' : '#26496e');
+        g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        // soft cloud reflections
+        for (let i = 0; i < 9; i++) { const x = rr() * w, y = rr() * h * 0.6, r = 40 + rr() * 120; const c = g.createRadialGradient(x, y, 0, x, y, r); c.addColorStop(0, 'rgba(255,255,255,0.22)'); c.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); }
+        // lit offices behind the glass
+        for (let y = 0; y < H; y += 3.4) for (let x = 0; x < W; x += 1.4) if (rr() < 0.22) { g.fillStyle = `rgba(255,${235 + rr() * 20},${200 + rr() * 40},${0.25 + rr() * 0.25})`; g.fillRect(x * m + 3, h - (y + 3.0) * m, 1.4 * m - 6, 2.4 * m); }
+        // diagonal sheen
+        g.fillStyle = 'rgba(255,255,255,0.08)'; g.beginPath(); g.moveTo(w * 0.15, 0); g.lineTo(w * 0.42, 0); g.lineTo(w * 0.1, h); g.lineTo(-w * 0.17, h); g.fill();
+        // mullions + floor spandrels
+        g.fillStyle = 'rgba(210,222,232,0.85)';
+        for (let x = 0; x <= W + 0.01; x += 1.4) g.fillRect(x * m - 2, 0, 4, h);
+        for (let y = 0; y <= H; y += 3.4) { g.fillStyle = 'rgba(28,40,58,0.85)'; g.fillRect(0, h - y * m - 14, w, 14); g.fillStyle = 'rgba(220,230,238,0.9)'; g.fillRect(0, h - y * m - 16, w, 3); }
+      });
+      const glassMat = (tex, k) => new THREE.MeshStandardMaterial({ map: tex, emissive: 0xffffff, emissiveMap: tex, emissiveIntensity: k, roughness: 0.25, metalness: 0.2 });
+      const steel = new THREE.MeshStandardMaterial({ color: 0x3a4250, roughness: 0.45, metalness: 0.6, emissive: 0x2a313c, emissiveIntensity: 0.5 });
+      const lightStone = new THREE.MeshStandardMaterial({ color: 0xe6e3dc, roughness: 0.7, emissive: 0xe6e3dc, emissiveIntensity: 0.35 });
+      const facade = (W, H, seed, deep, k) => { const t2 = glassTex(W, H, seed, deep); t2.wrapS = t2.wrapT = THREE.ClampToEdgeWrapping; const side = glassMat(glassTex(8, H, seed + 5, true), k * 0.8); return [side, side, steel, steel, side, glassMat(t2, k)]; };
+      // main tower (on a slim steel frame) over the lobby
+      const TD = 8;
+      const tower = new THREE.Mesh(new THREE.BoxGeometry(tw, th - pod, TD), facade(tw, th - pod, 61, false, 0.75));
+      tower.position.set(0, pod + (th - pod) / 2 - 0.12, ZB + TD / 2); add(tower);
+      box(tw + 0.4, 0.5, TD + 0.4, steel, 0, th - 0.12 + 0.25, ZB + TD / 2);            // roof cap
+      box(tw + 0.6, 0.35, TD + 0.6, lightStone, 0, pod - 0.12, ZB + TD / 2);            // band over the lobby
+      for (const sx of [-1, 1]) box(0.5, th + 0.4, 0.5, steel, sx * (tw / 2 + 0.05), (th + 0.4) / 2 - 0.12, ZB - 0.05); // corner fins
+      // side wings, a little lower and darker
+      for (const sx of [-1, 1]) {
+        const ww = 8.5, wh = 12.2, cx = sx * (tw / 2 + 0.6 + ww / 2);
+        const wing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, 7), facade(ww, wh, 70 + sx, true, 0.62));
+        wing.position.set(cx, wh / 2 - 0.12, ZB + 1.2 + 3.5); add(wing);
+        box(ww + 0.3, 0.4, 7.3, steel, cx, wh - 0.12 + 0.2, ZB + 1.2 + 3.5);
+      }
+      // glass lobby: warm, double height, reception desk with the logo
+      const lobbyTex = canvasTex(1024, 336, (g, w, h) => {
+        const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#f6e7cc'); gr.addColorStop(1, '#d9c3a0'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+        g.fillStyle = 'rgba(255,255,255,0.9)'; for (let x = 60; x < w; x += 120) g.fillRect(x, 18, 70, 6);           // ceiling lights
+        g.fillStyle = '#e9e2d6'; g.fillRect(0, h * 0.82, w, h * 0.18);                                              // floor
+        g.fillStyle = '#2b3442'; g.fillRect(w * 0.36, h * 0.6, w * 0.28, h * 0.24);                                   // reception desk
+        g.fillStyle = '#5b8cff'; g.fillRect(w * 0.36, h * 0.6, w * 0.28, 5);
+        g.fillStyle = '#e8eefc'; g.font = '600 26px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BytBeta Solutions', w / 2, h * 0.72);
+        g.fillStyle = 'rgba(60,80,60,0.75)'; for (const x of [0.12, 0.88]) { g.beginPath(); g.ellipse(w * x, h * 0.62, 34, 56, 0, 0, TAU); g.fill(); }        // plants
+        g.fillStyle = 'rgba(40,40,50,0.55)'; for (const x of [0.25, 0.72, 0.8]) { g.fillRect(w * x, h * 0.52, 14, h * 0.3); g.beginPath(); g.arc(w * x + 7, h * 0.48, 11, 0, TAU); g.fill(); } // people
+        g.fillStyle = 'rgba(200,225,245,0.18)'; g.fillRect(0, 0, w, h);                                              // glass tint
+        g.fillStyle = 'rgba(40,48,60,0.9)'; for (let x = 0; x <= w; x += w / 8) g.fillRect(x - 3, 0, 6, h);           // mullions
+      });
+      lobbyTex.wrapS = lobbyTex.wrapT = THREE.ClampToEdgeWrapping;
+      const lobby = new THREE.Mesh(new THREE.PlaneGeometry(tw - 1, pod - 0.35), lit(lobbyTex, 0.8));
+      lobby.rotation.y = Math.PI; lobby.position.set(0, (pod - 0.35) / 2 - 0.12, ZB + 0.6); add(lobby);
+      box(tw, 0.3, TD - 0.6, lightStone, 0, -0.12 + 0.15, ZB + 0.6 + (TD - 0.6) / 2); // lobby floor slab
+      // entrance canopy with downlights
+      box(6.4, 0.22, 2.6, steel, 0, 3.4, ZB - 0.7);
+      for (let x = -2.6; x <= 2.61; x += 1.3) { const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12), G.soft); dl.position.set(x, 3.28, ZB - 1.2); add(dl); }
+      // the BytBeta logo: rounded square mark + wordmark, glowing on the tower crown and over the door
+      const logoTex = (wordmark) => canvasTex(1024, 256, (g, w, h) => {
+        g.clearRect(0, 0, w, h);
+        const s = 176, x0 = wordmark ? 40 : (w - s) / 2, y0 = (h - s) / 2;
+        const gr = g.createLinearGradient(x0, y0, x0 + s, y0 + s); gr.addColorStop(0, '#3b82f6'); gr.addColorStop(1, '#7c3aed');
+        g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y0, s, s, 38); g.fill();
+        g.fillStyle = '#ffffff'; g.font = '800 128px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', x0 + s / 2 + 2, y0 + s / 2 + 8);
+        g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(x0 + s * 0.68, y0 + s * 0.2, 14, 14);   // "bit" dot
+        if (wordmark) {
+          g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '700 118px Poppins, sans-serif'; g.fillText('BytBeta', x0 + s + 40, h * 0.42);
+          g.font = '500 40px Poppins, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '22px'; g.fillStyle = '#cfe0ff'; g.fillText('SOLUTIONS', x0 + s + 46, h * 0.82);
+        }
+      });
+      const glowSign = (tex, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
+      const crown = glowSign(logoTex(true), 10.4, 2.6); crown.rotation.y = Math.PI; crown.position.set(0, th - 1.75, ZB - 0.14); add(crown);
+      box(11.2, 3.0, 0.1, new THREE.MeshStandardMaterial({ color: 0x18202c, roughness: 0.5, emissive: 0x18202c, emissiveIntensity: 0.6 }), 0, th - 1.75, ZB - 0.02); // dark panel behind
+      const door = glowSign(logoTex(true), 4.8, 1.2); door.rotation.y = Math.PI; door.position.set(0, 4.05, ZB - 1.92); add(door);
+      // plaza: monolith sign, planters, flagpoles
+      const mono = box(1.5, 2.6, 0.5, new THREE.MeshStandardMaterial({ color: 0x1d2531, roughness: 0.4, metalness: 0.3, emissive: 0x1d2531, emissiveIntensity: 0.5 }), -5.6, 1.18, ZK + 1.2);
+      const monoLogo = glowSign(logoTex(false), 1.6, 0.4); monoLogo.rotation.y = Math.PI; monoLogo.position.set(-5.6, 2.0, ZK + 0.94); add(monoLogo);
+      const monoTxt = glowSign(canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '600 52px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BytBeta', w / 2, h * 0.36); g.font = '400 28px Poppins, sans-serif'; g.fillStyle = '#cfe0ff'; g.fillText('S O L U T I O N S', w / 2, h * 0.8); }), 1.3, 0.33);
+      monoTxt.rotation.y = Math.PI; monoTxt.position.set(-5.6, 1.45, ZK + 0.94); add(monoTxt);
+      const leaf = new THREE.MeshStandardMaterial({ color: 0x2f6b35, roughness: 0.8, emissive: 0x2f6b35, emissiveIntensity: 0.35 });
+      for (const x of [-9.5, -3.6, 3.6, 9.5]) {
+        box(1.4, 0.6, 1.0, lightStone, x, 0.18, ZK + 1.4);
+        const b = new THREE.Mesh(new THREE.SphereGeometry(0.62, 14, 10), leaf); b.position.set(x, 0.95, ZK + 1.4); b.scale.y = 0.8; add(b);
+      }
+      const flagCols = ['#3b82f6', '#7c3aed', '#0ea5e9'];
+      flagCols.forEach((c, i) => {
+        const x = 5.2 + i * 1.1;
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 6.5, 8), steel); pole.position.set(x, 3.13, ZK + 1.1); add(pole);
+        const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false }));
+        fl.position.set(x - 0.47, 6.0, ZK + 1.1); add(fl);
+      });
+    }
+
     // sky dome (only seen outside and through the door)
     const skyTex = canvasTex(8, 512, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
@@ -2149,7 +2251,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     if (!w || !h) return;
     renderer.setSize(w, h, false); if (composer) composer.setSize(w, h);
     camera.aspect = w / h; camera.fov = w / h < 1 ? 66 : w / h < 1.5 ? 56 : 50; camera.updateProjectionMatrix();
-    if (state.mode === 'about') { const v = aboutView(); aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); }
+    if (state.mode === 'about' || state.mode === 'company') { const v = state.mode === 'company' ? companyView() : aboutView(); aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); }
     if (state.station && PRES[state.station]) {
       const v = presView(state.station);
       if (state.mode === 'present') { camPos.copy(v.pos); camTgt.copy(v.target); } else if (tween && state.mode === 'transition') { tween.toP.copy(v.pos); tween.toT.copy(v.target); }
@@ -2267,7 +2369,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
         camPos.lerpVectors(tween.fromP, tween.toP, k); camTgt.lerpVectors(tween.fromT, tween.toT, k);
       }
       if (tween.t >= 1) { const d = tween.done; tween = null; d && d(); }
-    } else if (state.mode === 'about') {
+    } else if (state.mode === 'about' || state.mode === 'company') {
       // standing on the road: a slow, gentle sway so the shop front feels alive
       camPos.copy(aboutAt.pos); camPos.x += Math.sin(t * 0.22) * 0.45; camPos.y += Math.sin(t * 0.31) * 0.05;
       camTgt.copy(aboutAt.target);
@@ -2313,7 +2415,25 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     // phones are narrow: stand further back so the whole signboard fits
     return { pos: new V3(0, portrait ? 1.75 : 1.9, portrait ? 25.7 : 24.2), target: new V3(0, portrait ? 4.0 : 4.1, HALL.zMax + 0.3) };
   }
+  // BytBeta tower across the road (front face at the far kerb + 2.4 m)
+  function companyView() {
+    const portrait = camera.aspect < 1, zb = HALL.zMax + 0.25 + 27.4;
+    return { pos: new V3(0, portrait ? 1.7 : 1.8, portrait ? 16.4 : 19.0), target: new V3(0, portrait ? 9.4 : 9.2, zb) };
+  }
   const yawOf = (d) => Math.atan2(d.x, d.z);
+  // turn on the spot (and drift to a new spot), sweeping yaw and pitch so it reads as a head turn
+  function turnTo(view, dur, done) {
+    const p0 = camPos.clone(), d0 = camTgt.clone().sub(camPos), dist0 = d0.length(); d0.normalize();
+    const d1 = view.target.clone().sub(view.pos), dist1 = d1.length(); d1.normalize();
+    const y0 = yawOf(d0), p0a = Math.asin(THREE.MathUtils.clamp(d0.y, -1, 1));
+    let y1 = yawOf(d1); const p1 = Math.asin(THREE.MathUtils.clamp(d1.y, -1, 1));
+    while (y1 - y0 > Math.PI) y1 -= TAU; while (y1 - y0 < -Math.PI) y1 += TAU;
+    tween = { t: 0, dur, done, fn: (ts) => {
+      const k = easeWalk(Math.min(1, ts / dur));
+      camPos.lerpVectors(p0, view.pos, k);
+      camTgt.copy(camPos).addScaledVector(dirOf(THREE.MathUtils.lerp(y0, y1, k), THREE.MathUtils.lerp(p0a, p1, k)), THREE.MathUtils.lerp(dist0, dist1, k));
+    } };
+  }
   const dirOf = (yaw, pitch) => new V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   function walkOut(done) {
     const start = camPos.clone(), d0 = camTgt.clone().sub(camPos).normalize();
@@ -2380,7 +2500,10 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       state.station = null;
       tour.cur = tour.target = 0; tour.vel.v = 0; tour.snapped = true;
       state.mode = 'transition'; canvas.style.cursor = 'default';
-      return new Promise((resolve) => walkTo(stationView(0), () => { state.mode = 'tour'; tour.station = -1; resolve(); }));
+      return new Promise((resolve) => {
+        const go = () => walkTo(stationView(0), () => { state.mode = 'tour'; tour.station = -1; resolve(); });
+        if (camPos.z > HALL.zMax + 3 && camTgt.z > camPos.z) turnTo(aboutView(), 2.2, go); else go(); // out on the road facing away: turn round first
+      });
     },
     /** Walk out of the shop and look at it from the road (About). */
     about() {
@@ -2390,10 +2513,17 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       const outside = camPos.z > HALL.zMax;
       return new Promise((resolve) => {
         const go = () => walkOut(() => { const v = aboutView(); aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'about'; resolve(); });
-        if (outside) { const v = aboutView(); flyTo(v, 1.2, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'about'; resolve(); }); }
+        if (outside) { const v = aboutView(); turnTo(v, 2.6, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'about'; resolve(); }); }
         else if (camPos.distanceTo(stationView(0).pos) > 1.2) walkTo(stationView(0), go); // first back to the entrance
         else go();
       });
+    },
+    /** From the road, turn round to the BytBeta tower across the street. */
+    company() {
+      closeScreen(); leaveModes();
+      state.station = null; state.mode = 'transition'; canvas.style.cursor = 'default';
+      const v = companyView();
+      return new Promise((resolve) => turnTo(v, 2.8, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'company'; resolve(); }));
     },
     talk(id, on) { if (faces[id]) faces[id].talking = on; },
     /** The saleswoman glances at the screen for a moment. */

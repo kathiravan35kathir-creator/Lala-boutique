@@ -191,15 +191,16 @@ async function goBilling() {
 }
 
 // ---- About: walk out of the shop and see it from the road ----
-const aboutCard = $('#aboutCard');
-function leaveOutside() { body.classList.remove('outside'); aboutCard.classList.remove('show'); aboutCard.hidden = true; }
+const aboutCard = $('#aboutCard'), aboutSide = $('#aboutSide'), companyCard = $('#companyCard');
+const hidePanel = (el) => { el.classList.remove('show'); el.hidden = true; };
+const showPanel = (el) => { el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); };
+function leaveOutside() { body.classList.remove('outside'); for (const el of [aboutCard, aboutSide, companyCard]) hidePanel(el); }
 function showAbout() {
   $('#aboutName').textContent = S.settings.shopName || 'Lala Boutique';
   const wa = $('#aboutWa'), num = S.settings.whatsapp;
   wa.hidden = !num;
   if (num) wa.href = `https://wa.me/${num}?text=${encodeURIComponent(getLang() === 'ta' ? 'வணக்கம்! உங்க கடையைப் பற்றி தெரிந்துகொள்ள விரும்புகிறேன்.' : 'Hello! I would like to know more about your shop.')}`;
-  aboutCard.hidden = false;
-  requestAnimationFrame(() => aboutCard.classList.add('show'));
+  hidePanel(companyCard); showPanel(aboutCard); showPanel(aboutSide);
 }
 async function goAbout() {
   exitModes();
@@ -216,6 +217,17 @@ async function goAbout() {
 }
 $('#aboutBtn').addEventListener('click', goAbout);
 $('#aboutIn').addEventListener('click', goHome);
+// "Powered by BytBeta Solutions": turn round to the company's tower across the road
+async function goCompany(e) {
+  e.preventDefault();
+  const nav = ++S.nav;
+  hidePanel(aboutCard); hidePanel(aboutSide);
+  await showroom.company();
+  if (nav !== S.nav) return;
+  showPanel(companyCard);
+}
+document.querySelectorAll('[data-company]').forEach((a) => a.addEventListener('click', goCompany));
+$('#companyBack').addEventListener('click', goAbout);
 
 cats.forEach((c) => c.addEventListener('click', () => enter(c.dataset.focus)));
 $('.logo').addEventListener('click', (e) => { e.preventDefault(); goHome(); });
