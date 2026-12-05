@@ -17,6 +17,8 @@ const TAU = Math.PI * 2;
 
 // ---------- store plan (metres) ----------
 const HALL = { xMin: -5, xMax: 5, zMin: -13, zMax: 12.6, h: 4.2, cofferH: 4.55, cofferX: 1.5 };
+// BytBeta tower: across the road but well off to one side, so it is not in view when you step out of the shop
+const BYTBETA_X = -27;
 const TABLE = { w: 2.0, d: 0.85, h: 0.76 };
 const BILL = { x: 3.25, z: 5.6, w: 2.5, h: 0.92, d: 0.7 };
 // Six sections in three facing pairs down the hall.
@@ -640,8 +642,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     neighbour(15.6, 26, 7.2, '#d2d6c8', '#7f8b6e', 'BAKERY', 24);
 
     // =================================================================
-    // BYTBETA SOLUTIONS: a glass corporate tower across the road
-    // (the company that built this site; seen from the About view)
+    // BYTBETA SOLUTIONS: a glass corporate tower across the road, off to one side
+    // (the company that built this site; the "Powered by" link turns to it)
     // =================================================================
     {
       const ZK = Z0 + T + 25, ZB = ZK + 2.4;   // far kerb, tower front face
@@ -650,6 +652,9 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       const fp = new THREE.Mesh(new THREE.PlaneGeometry(64, 6), new THREE.MeshStandardMaterial({ color: 0xc9c2b6, roughness: 0.9, emissive: 0xc9c2b6, emissiveIntensity: 0.3 }));
       fp.rotation.x = -Math.PI / 2; fp.position.set(0, -0.12, ZK + 3); add(fp);
       box(64, 0.16, 0.16, new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.9, emissive: 0xb9b2a6, emissiveIntensity: 0.25 }), 0, -0.18, ZK);
+      // everything below is built round x = 0, then slid sideways to BYTBETA_X
+      const firstPart = world.children.length;
+      const fp2 = new THREE.Mesh(new THREE.PlaneGeometry(40, 6), fp.material); fp2.rotation.x = -Math.PI / 2; fp2.position.set(0, -0.121, ZK + 3); add(fp2); // pavement past the street's end
       // curtain-wall glass: sky reflection, mullions, floor bands, a few lit offices
       const glassTex = (W, H, seed, deep) => canvasTex(Math.round(W * 48), Math.round(H * 48), (g, w, h) => {
         const rr = rng(seed), m = 48;
@@ -679,7 +684,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       box(tw + 0.6, 0.35, TD + 0.6, lightStone, 0, pod - 0.12, ZB + TD / 2);            // band over the lobby
       for (const sx of [-1, 1]) box(0.5, th + 0.4, 0.5, steel, sx * (tw / 2 + 0.05), (th + 0.4) / 2 - 0.12, ZB - 0.05); // corner fins
       // side wings, a little lower and darker
-      for (const sx of [-1, 1]) {
+      for (const sx of [Math.sign(BYTBETA_X) || -1]) { // only the outer wing: the inner one would show from the shop door
         const ww = 8.5, wh = 12.2, cx = sx * (tw / 2 + 0.6 + ww / 2);
         const wing = new THREE.Mesh(new THREE.BoxGeometry(ww, wh, 7), facade(ww, wh, 70 + sx, true, 0.62));
         wing.position.set(cx, wh / 2 - 0.12, ZB + 1.2 + 3.5); add(wing);
@@ -781,6 +786,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
         const fl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.55), new THREE.MeshBasicMaterial({ color: c, side: THREE.DoubleSide, toneMapped: false }));
         fl.position.set(x - 0.47, 6.0, ZK + 1.1); add(fl);
       });
+      for (const o of world.children.slice(firstPart)) o.position.x += BYTBETA_X;
     }
 
     // sky dome (only seen outside and through the door)
@@ -2460,7 +2466,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // BytBeta tower across the road (front face at the far kerb + 2.4 m)
   function companyView() {
     const portrait = camera.aspect < 1, zb = HALL.zMax + 0.25 + 27.4;
-    return { pos: new V3(0, portrait ? 1.7 : 1.8, portrait ? 15.6 : 16.6), target: new V3(0, portrait ? 11.4 : 11.2, zb) };
+    // walk a little way along the road towards it, so the tower is seen slightly from the side
+    return { pos: new V3(BYTBETA_X * (portrait ? 0.8 : 0.62), portrait ? 1.7 : 1.8, portrait ? 15.6 : 16.6), target: new V3(BYTBETA_X, portrait ? 11.4 : 11.2, zb) };
   }
   const yawOf = (d) => Math.atan2(d.x, d.z);
   // turn on the spot (and drift to a new spot), sweeping yaw and pitch so it reads as a head turn
@@ -2565,7 +2572,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       closeScreen(); leaveModes();
       state.station = null; state.mode = 'transition'; canvas.style.cursor = 'default';
       const v = companyView();
-      return new Promise((resolve) => turnTo(v, 2.8, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'company'; resolve(); }));
+      return new Promise((resolve) => turnTo(v, 3.6, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'company'; resolve(); }));
     },
     talk(id, on) { if (faces[id]) faces[id].talking = on; },
     /** The saleswoman glances at the screen for a moment. */
