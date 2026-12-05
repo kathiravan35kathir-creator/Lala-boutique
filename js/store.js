@@ -30,6 +30,8 @@ const UI = {
     needDetails: 'Please fill in your name and phone number.',
     orderWa: 'Order on WhatsApp', waHow: 'Your WhatsApp opens with the order ready — just tap Send. You can chat with the shop there for any changes.',
     waAgain: "WhatsApp didn't open, or you didn't send it yet? Tap here:",
+    about: 'About', aboutEyebrow: 'ABOUT US', walkIn: 'Walk in', chatWa: 'Chat on WhatsApp',
+    aboutText: 'Sarees, Anarkali suits, kurtis, kurti sets, crop tops and pants, chosen with care for every occasion. Step inside and our stylists will show you around.',
   },
   ta: {
     back: 'பின்', close: 'மூடு', addToBag: 'பையில் சேர்', added: 'சேர்த்தாச்சு ✓', size: 'அளவு', qty: 'எண்ணிக்கை', finish: 'ஷாப்பிங் முடிந்தது',
@@ -42,6 +44,8 @@ const UI = {
     needDetails: 'பெயரும் போன் நம்பரும் கொடுங்கள்.',
     orderWa: 'வாட்ஸ்அப்பில் ஆர்டர் செய்', waHow: 'ஆர்டர் விவரத்துடன் உங்கள் வாட்ஸ்அப் திறக்கும் — Send அழுத்தினால் போதும். மாற்றங்கள் இருந்தால் அங்கேயே கடையுடன் பேசலாம்.',
     waAgain: 'வாட்ஸ்அப் திறக்கவில்லையா, அல்லது இன்னும் அனுப்பவில்லையா? இங்கே தொடவும்:',
+    about: 'எங்களைப் பற்றி', aboutEyebrow: 'எங்களைப் பற்றி', walkIn: 'உள்ளே வாங்க', chatWa: 'வாட்ஸ்அப்பில் பேசுங்க',
+    aboutText: 'புடவைகள், அனார்கலி சூட், குர்தி, குர்தி செட், க்ராப் டாப்ஸ், பேண்ட்ஸ் — ஒவ்வொரு நிகழ்ச்சிக்கும் கவனமாகத் தேர்ந்தெடுத்தவை. உள்ளே வாங்க, எங்க ஸ்டைலிஸ்ட் உங்களுக்குச் சுற்றிக் காட்டுவாங்க.',
   },
 };
 export const t = (k, vars = {}) => (UI[getLang()][k] || UI.en[k] || k).replace(/\{(\w+)\}/g, (_, v) => vars[v] ?? '');

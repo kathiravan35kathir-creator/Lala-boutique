@@ -84,7 +84,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   const pmrem = new THREE.PMREMGenerator(renderer);
   scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
   scene.environmentIntensity = 0.32;
-  const camera = new THREE.PerspectiveCamera(50, 2, 0.05, 60);
+  const camera = new THREE.PerspectiveCamera(50, 2, 0.05, 160);
 
   const R = rng(20241204);
   const rand = (a, b) => a + (b - a) * R();
@@ -271,6 +271,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // =====================================================================
   // ENTRANCE — glass double door, display windows, street outside
   // =====================================================================
+  const doorLeaves = []; // { hinge, s }: swing open when someone walks through
   {
     const Z0 = HALL.zMax, T = 0.25, DW = 1.2, DH = 2.75, WX0 = 1.75, WX1 = 4.55, SILL = 0.5, WTOP = 3.0;
     const wallBox = (x0, x1, y0, y1) => { const m = box(x1 - x0, y1 - y0, T, M.wall, (x0 + x1) / 2, (y0 + y1) / 2, Z0 + T / 2); m.receiveShadow = true; return m; };
@@ -300,7 +301,9 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     const glass = new THREE.MeshPhysicalMaterial({ color: 0xeaf2f0, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.12, envMapIntensity: 0.5, depthWrite: false });
     // double door: two leaves, slim gold frames, long brass pull handles
     for (const s of [-1, 1]) {
-      const leaf = new THREE.Group(); leaf.position.set(s * DW / 2, 0, Z0 + 0.04); add(leaf);
+      const hinge = new THREE.Group(); hinge.position.set(s * DW, 0, Z0 + 0.04); add(hinge);
+      doorLeaves.push({ hinge, s });
+      const leaf = new THREE.Group(); leaf.position.set(-s * DW / 2, 0, 0); hinge.add(leaf);
       box(DW - 0.04, DH - 0.08, 0.012, glass, 0, DH / 2, 0, leaf).renderOrder = 2;
       for (const [w, h, x, y] of [[DW - 0.02, 0.05, 0, DH - 0.045], [DW - 0.02, 0.12, 0, 0.06], [0.04, DH - 0.04, -s * (DW / 2 - 0.02), DH / 2], [0.04, DH - 0.04, s * (DW / 2 - 0.02), DH / 2]])
         box(w, h, 0.04, M.gold, x, y, 0, leaf);
@@ -388,8 +391,10 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     const pave = new THREE.Mesh(new THREE.PlaneGeometry(30, 4.5), new THREE.MeshStandardMaterial({ map: paveTex, roughness: 0.9 }));
     pave.rotation.x = -Math.PI / 2; pave.position.set(0, -0.12, Z0 + T + 2.25); add(pave);
     box(DW * 2 + 0.3, 0.12, 0.5, M.marbleWhite || M.lacquer, 0, -0.06, Z0 + T + 0.25);
-    const road = new THREE.Mesh(new THREE.PlaneGeometry(40, 9), new THREE.MeshStandardMaterial({ color: 0x4a4a4e, roughness: 0.95 }));
-    road.rotation.x = -Math.PI / 2; road.position.set(0, -0.26, Z0 + T + 9); add(road);
+    // a wide road: the About walk stands on it and looks back at the shop
+    const road = new THREE.Mesh(new THREE.PlaneGeometry(70, 26), new THREE.MeshStandardMaterial({ color: 0x4a4a4e, roughness: 0.95, emissive: 0x4a4a4e, emissiveIntensity: 0.35 }));
+    road.rotation.x = -Math.PI / 2; road.position.set(0, -0.26, Z0 + T + 4.5 + 13); add(road);
+    for (let x = -32; x < 33; x += 4.5) box(2.4, 0.01, 0.14, new THREE.MeshBasicMaterial({ color: 0xdcd6c6 }), x, -0.25, Z0 + T + 4.5 + 9.5); // lane dashes
     // painted street backdrop (bright daylight, unlit so it reads as outdoors)
     const streetTex = canvasTex(2048, 820, (g, w, h) => {
       const sky = g.createLinearGradient(0, 0, 0, h * 0.55); sky.addColorStop(0, '#8fc3ea'); sky.addColorStop(1, '#e8f2f6');
@@ -425,11 +430,223 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       g.fillStyle = '#e9e4d6'; for (let xx = 0; xx < w; xx += 160) g.fillRect(xx, h * 0.89, 90, 8);
     }, { repeat: [1, 1] });
     streetTex.wrapS = streetTex.wrapT = THREE.ClampToEdgeWrapping;
-    const street = new THREE.Mesh(new THREE.PlaneGeometry(36, 14.4), new THREE.MeshBasicMaterial({ map: streetTex, toneMapped: false, color: 0xd8d8d8 }));
-    street.rotation.y = Math.PI; street.position.set(0, 14.4 * 0.28 - 0.26, Z0 + T + 13.5); add(street);
+    const SWD = 64, SHT = SWD / 2.5; // painted street across the road, far enough to walk out and turn round
+    const street = new THREE.Mesh(new THREE.PlaneGeometry(SWD, SHT), new THREE.MeshBasicMaterial({ map: streetTex, toneMapped: false, color: 0xd8d8d8 }));
+    street.rotation.y = Math.PI; street.position.set(0, SHT * 0.22 - 0.1, Z0 + T + 30); add(street);
     // daylight spilling in through the glass
     const day = new THREE.SpotLight(0xf4f6ff, 5, 9, 0.9, 0.8, 1.2);
     day.position.set(0, 2.2, Z0 + 1.6); day.target.position.set(0, 0, Z0 - 3); scene.add(day, day.target);
+
+    // =================================================================
+    // SHOP FRONT (seen from the road on the About walk)
+    // A two-storey limestone building: black-and-gold shopfront, glowing
+    // "Lala Boutique" signboard, canopy, lanterns, planters, balconies.
+    // =================================================================
+    const ZF = Z0 + T + 0.02;                 // outer face of the front wall
+    const FX = 5.8, FTOP = 9.0, PX = 100;     // facade half-width, height, canvas px per metre
+    const fx = (x) => (x + FX) * PX, fy = (y) => (FTOP - y) * PX;
+    const stone = (g, x0, y0, x1, y1, rr) => {
+      g.fillStyle = '#ece2cf'; g.fillRect(fx(x0), fy(y1), (x1 - x0) * PX, (y1 - y0) * PX);
+      for (let i = 0; i < (x1 - x0) * (y1 - y0) * 260; i++) { g.fillStyle = `rgba(${rr() < 0.5 ? '120,100,80' : '255,250,240'},${0.05 + rr() * 0.06})`; g.fillRect(fx(x0 + rr() * (x1 - x0)), fy(y0 + rr() * (y1 - y0)), 2, 2); }
+      g.strokeStyle = 'rgba(120,96,70,0.28)'; g.lineWidth = 2;
+      let row = 0;
+      for (let y = y0; y < y1 - 0.01; y += 0.45, row++) {
+        g.beginPath(); g.moveTo(fx(x0), fy(y)); g.lineTo(fx(x1), fy(y)); g.stroke();
+        for (let x = x0 + (row % 2 ? 0.6 : 0); x < x1; x += 1.2) { g.beginPath(); g.moveTo(fx(x), fy(y)); g.lineTo(fx(x), fy(Math.min(y1, y + 0.45))); g.stroke(); }
+      }
+    };
+    const facadeTex = canvasTex(FX * 2 * PX, FTOP * PX, (g) => {
+      const rr = rng(11);
+      stone(g, -FX, 0, FX, FTOP, rr);
+      // black granite plinth
+      g.fillStyle = '#1b1719'; g.fillRect(fx(-FX), fy(0.45), FX * 2 * PX, 0.45 * PX);
+      for (let i = 0; i < 2500; i++) { g.fillStyle = `rgba(255,255,255,${rr() * 0.12})`; g.fillRect(fx(-FX + rr() * FX * 2), fy(rr() * 0.45), 2, 2); }
+      // band between the floors
+      g.fillStyle = '#e3d6bf'; g.fillRect(fx(-FX), fy(4.95), FX * 2 * PX, 0.35 * PX);
+      // upper floor: three tall arched windows with curtains and a warm glow
+      for (const cx of [-3.6, 0, 3.6]) {
+        const w = 1.5, yb = 5.35, yt = 7.55, r = w / 2;
+        const arch = () => { g.beginPath(); g.moveTo(fx(cx - r), fy(yb)); g.lineTo(fx(cx - r), fy(yt - r)); g.arc(fx(cx), fy(yt - r), r * PX, Math.PI, 0); g.lineTo(fx(cx + r), fy(yb)); g.closePath(); };
+        g.save(); g.lineWidth = 26; g.strokeStyle = '#f7f0e2'; arch(); g.stroke(); g.restore();
+        g.save(); arch(); g.clip();
+        const gl = g.createLinearGradient(0, fy(yt), 0, fy(yb)); gl.addColorStop(0, '#5d7487'); gl.addColorStop(0.45, '#2b3540'); gl.addColorStop(1, '#4a3424');
+        g.fillStyle = gl; g.fillRect(fx(cx - r), fy(yt), w * PX, (yt - yb) * PX);
+        g.fillStyle = 'rgba(255,214,150,0.35)'; g.fillRect(fx(cx - r), fy(yb + 0.9), w * PX, 0.9 * PX);
+        for (const side of [-1, 1]) { // curtains
+          const cg = g.createLinearGradient(fx(cx + side * r), 0, fx(cx + side * r * 0.45), 0); cg.addColorStop(0, '#f3e6cf'); cg.addColorStop(1, '#d9c4a2');
+          g.fillStyle = cg; g.beginPath(); g.moveTo(fx(cx + side * r), fy(yt - 0.1)); g.quadraticCurveTo(fx(cx + side * r * 0.35), fy(yb + 1.2), fx(cx + side * r * 0.6), fy(yb)); g.lineTo(fx(cx + side * r), fy(yb)); g.fill();
+        }
+        g.fillStyle = 'rgba(255,255,255,0.18)'; g.beginPath(); g.moveTo(fx(cx - r), fy(yt - 0.2)); g.lineTo(fx(cx - r + 0.5), fy(yt - 0.2)); g.lineTo(fx(cx - r), fy(yt - 1.1)); g.fill();
+        g.strokeStyle = '#1d1a1a'; g.lineWidth = 7; g.beginPath(); g.moveTo(fx(cx), fy(yb)); g.lineTo(fx(cx), fy(yt)); g.moveTo(fx(cx - r), fy(yt - r)); g.lineTo(fx(cx + r), fy(yt - r)); g.stroke();
+        g.restore();
+        g.fillStyle = '#f7f0e2'; g.beginPath(); g.moveTo(fx(cx - 0.12), fy(yt + 0.02)); g.lineTo(fx(cx + 0.12), fy(yt + 0.02)); g.lineTo(fx(cx + 0.08), fy(yt + 0.3)); g.lineTo(fx(cx - 0.08), fy(yt + 0.3)); g.fill(); // keystone
+      }
+      // parapet balusters
+      g.fillStyle = '#f4ecdd';
+      for (let x = -FX + 0.2; x < FX - 0.1; x += 0.28) { g.beginPath(); g.ellipse(fx(x), fy(8.82), 6, 14, 0, 0, TAU); g.fill(); }
+      // shopfront openings (the real door and windows show through)
+      const cut = (x0, x1, y0, y1) => g.clearRect(fx(x0), fy(y1), (x1 - x0) * PX, (y1 - y0) * PX);
+      cut(-DW, DW, 0, DH);
+      for (const sd of [-1, 1]) cut(sd > 0 ? WX0 : -WX1, sd > 0 ? WX1 : -WX0, SILL, WTOP);
+    }, { repeat: [1, 1] });
+    facadeTex.wrapS = facadeTex.wrapT = THREE.ClampToEdgeWrapping;
+    const lit = (map, k = 0.5, extra = {}) => new THREE.MeshStandardMaterial({ map, emissive: 0xffffff, emissiveMap: map, emissiveIntensity: k, roughness: 0.85, ...extra });
+    const facade = new THREE.Mesh(new THREE.PlaneGeometry(FX * 2, FTOP), lit(facadeTex, 0.5, { alphaTest: 0.5 }));
+    facade.position.set(0, FTOP / 2, ZF); add(facade);
+
+    const F = {
+      black: new THREE.MeshStandardMaterial({ color: 0x151214, roughness: 0.3, metalness: 0.5, emissive: 0x151214, emissiveIntensity: 0.4 }),
+      cream: new THREE.MeshStandardMaterial({ color: 0xf3ead9, roughness: 0.7, emissive: 0xf3ead9, emissiveIntensity: 0.42 }),
+      gold: new THREE.MeshStandardMaterial({ color: 0xd2a256, metalness: 1, roughness: 0.28, emissive: 0x7a5420, emissiveIntensity: 0.55 }),
+      green: new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.8, emissive: 0x16300f, emissiveIntensity: 0.5 }),
+    };
+    // black marble shopfront frame with gold edges
+    for (const sd of [-1, 1]) box(FX - DW - 0.15, 0.14, 0.08, F.black, sd * (DW + 0.15 + (FX - DW - 0.15) / 2), -0.05, ZF + 0.03); // plinth to the pavement
+    for (const sd of [-1, 1]) {
+      box(0.62, 4.75, 0.2, F.black, sd * 5.32, 4.75 / 2, ZF + 0.1);                // corner pilaster
+      box(0.7, 0.1, 0.24, F.gold, sd * 5.32, 4.78, ZF + 0.12);                      // its gold capital
+      box(0.05, 4.6, 0.04, F.gold, sd * 5.32 - sd * 0.33, 2.3, ZF + 0.2);
+      box(0.56, 3.0, 0.12, F.black, sd * (WX0 + DW) / 2, 1.5, ZF + 0.06);          // pier between door and window
+    }
+    const frameOut = (x0, x1, y0, y1) => {
+      const t = 0.09, z = ZF + 0.05;
+      box(x1 - x0 + 2 * t, t, 0.1, F.black, (x0 + x1) / 2, y1 + t / 2, z);
+      if (y0 > 0.01) box(x1 - x0 + 2 * t, t, 0.14, F.black, (x0 + x1) / 2, y0 - t / 2, z);
+      for (const x of [x0 - t / 2, x1 + t / 2]) box(t, y1 - y0, 0.1, F.black, x, (y0 + y1) / 2, z);
+      box(x1 - x0 + 0.02, 0.02, 0.02, F.gold, (x0 + x1) / 2, y1 + 0.005, z + 0.06);
+      for (const x of [x0 - 0.005, x1 + 0.005]) box(0.02, y1 - y0, 0.02, F.gold, x, (y0 + y1) / 2, z + 0.06);
+    };
+    frameOut(-DW, DW, 0, DH);
+    for (const sd of [-1, 1]) frameOut(sd > 0 ? WX0 : -WX1, sd > 0 ? WX1 : -WX0, SILL, WTOP);
+
+    // slim black canopy with a gold edge and glowing downlights
+    box(9.9, 0.08, 0.9, F.black, 0, 3.16, ZF + 0.45);
+    box(9.9, 0.03, 0.03, F.gold, 0, 3.2, ZF + 0.9);
+    for (let x = -4.2; x <= 4.21; x += 1.4) {
+      const d = new THREE.Mesh(new THREE.CircleGeometry(0.06, 16), G.ring); d.rotation.x = Math.PI / 2; d.position.set(x, 3.115, ZF + 0.5); add(d);
+    }
+    for (const sd of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 6), F.gold); rod.position.set(sd * 4.6, 3.75, ZF + 0.48); rod.rotation.x = -0.82; add(rod); }
+
+    // the signboard: deep maroon, gold border, glowing gold "Lala Boutique"
+    const signW = 6.6, signH = 1.22, signY = 4.0;
+    box(signW + 0.16, signH + 0.16, 0.12, F.gold, 0, signY, ZF + 0.06);
+    box(signW, signH, 0.16, new THREE.MeshStandardMaterial({ color: 0x3d0b1f, roughness: 0.4, emissive: 0x2a0613, emissiveIntensity: 0.6 }), 0, signY, ZF + 0.1);
+    const boardTex = canvasTex(2048, 380, (g, w, h) => {
+      const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#4a0f27'); bg.addColorStop(1, '#2e0717');
+      g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      g.strokeStyle = '#d6a556'; g.lineWidth = 5; g.strokeRect(22, 22, w - 44, h - 44);
+      g.lineWidth = 2; g.strokeRect(36, 36, w - 72, h - 72);
+      const gold = g.createLinearGradient(0, h * 0.15, 0, h * 0.85); gold.addColorStop(0, '#fbe3a6'); gold.addColorStop(0.5, '#e2b35e'); gold.addColorStop(1, '#b98535');
+      g.fillStyle = gold; g.textAlign = 'center'; g.textBaseline = 'middle';
+      g.font = 'italic 600 210px "Playfair Display", Georgia, serif';
+      g.fillText('Lala', w / 2 - 330, h * 0.5);
+      g.font = '500 92px Poppins, sans-serif';
+      if ('letterSpacing' in g) g.letterSpacing = '30px';
+      g.fillText('BOUTIQUE', w / 2 + 300, h * 0.53);
+      if ('letterSpacing' in g) g.letterSpacing = '0px';
+      g.fillRect(w / 2 - 75, h * 0.25, 4, h * 0.5);
+      // small lotus marks at both ends
+      for (const cx of [150, w - 150]) {
+        g.strokeStyle = '#e2b35e'; g.lineWidth = 5;
+        for (let k = 0; k < 8; k++) { const a = (k / 8) * TAU; g.beginPath(); g.ellipse(cx + Math.cos(a) * 34, h / 2 + Math.sin(a) * 34, 30, 11, a, 0, TAU); g.stroke(); }
+        g.beginPath(); g.arc(cx, h / 2, 12, 0, TAU); g.stroke();
+      }
+    }, { repeat: [1, 1] });
+    boardTex.wrapS = boardTex.wrapT = THREE.ClampToEdgeWrapping;
+    const board = new THREE.Mesh(new THREE.PlaneGeometry(signW - 0.08, signH - 0.08), new THREE.MeshStandardMaterial({ map: boardTex, emissive: 0xffffff, emissiveMap: boardTex, emissiveIntensity: 0.95, roughness: 0.35 }));
+    board.position.set(0, signY, ZF + 0.185); add(board);
+    // brass picture lamps over the sign
+    for (const x of [-2.4, 0, 2.4]) {
+      const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.5, 6), F.gold); arm.rotation.x = Math.PI / 2; arm.position.set(x, signY + signH / 2 + 0.2, ZF + 0.3); add(arm);
+      const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.09, 0.16, 14), F.gold); shade.position.set(x, signY + signH / 2 + 0.16, ZF + 0.55); shade.rotation.x = 0.5; add(shade);
+      const bulb = new THREE.Mesh(new THREE.CircleGeometry(0.07, 14), G.ring); bulb.position.set(x, signY + signH / 2 + 0.1, ZF + 0.6); bulb.rotation.x = Math.PI / 2 + 0.5; add(bulb);
+    }
+
+    // cornices
+    box(FX * 2 + 0.1, 0.16, 0.26, F.cream, 0, 4.97, ZF + 0.13);
+    box(FX * 2 + 0.1, 0.05, 0.3, F.gold, 0, 4.87, ZF + 0.15);
+    box(FX * 2 + 0.3, 0.22, 0.36, F.cream, 0, 8.42, ZF + 0.18);
+    box(FX * 2 + 0.3, 0.1, 0.2, F.cream, 0, 9.0, ZF + 0.1);
+    // Juliet balconies under the upper windows
+    for (const cx of [-3.6, 0, 3.6]) {
+      box(1.9, 0.08, 0.36, F.cream, cx, 5.32, ZF + 0.18);
+      box(1.8, 0.035, 0.035, F.gold, cx, 5.95, ZF + 0.33);
+      box(1.8, 0.03, 0.03, F.black, cx, 5.42, ZF + 0.33);
+      for (let k = 0; k <= 12; k++) box(0.02, 0.52, 0.02, F.black, cx - 0.9 + k * 0.15, 5.68, ZF + 0.33);
+    }
+    // brass lanterns on the piers
+    for (const sd of [-1, 1]) {
+      const lx = sd * (WX0 + DW) / 2, ly = 2.25, lz = ZF + 0.3;
+      box(0.05, 0.05, 0.22, F.black, lx, ly + 0.26, ZF + 0.18);
+      box(0.24, 0.04, 0.24, F.black, lx, ly + 0.24, lz);
+      box(0.2, 0.03, 0.2, F.black, lx, ly - 0.2, lz);
+      const cap = new THREE.Mesh(new THREE.ConeGeometry(0.19, 0.16, 4), F.gold); cap.rotation.y = Math.PI / 4; cap.position.set(lx, ly + 0.34, lz); add(cap);
+      box(0.15, 0.38, 0.15, G.warm, lx, ly + 0.02, lz);
+      for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) box(0.02, 0.44, 0.02, F.gold, lx + dx * 0.1, ly + 0.02, lz + dz * 0.1);
+    }
+    // topiary planters beside the door
+    for (const sd of [-1, 1]) {
+      const px = sd * (WX0 + DW) / 2, pz = ZF + 0.55;
+      const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.2, 0.62, 24), F.black); pot.position.set(px, -0.12 + 0.31, pz); add(pot);
+      const band = new THREE.Mesh(new THREE.CylinderGeometry(0.265, 0.265, 0.04, 24), F.gold); band.position.set(px, -0.12 + 0.56, pz); add(band);
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.5, 6), M.walnut); trunk.position.set(px, 0.65, pz); add(trunk);
+      for (const [r, y] of [[0.3, 1.0], [0.22, 1.42]]) { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), F.green); b.position.set(px, y, pz); add(b); }
+    }
+    // maroon carpet runner with gold edges
+    const runnerTex = canvasTex(256, 512, (g, w, h) => {
+      g.fillStyle = '#6a1530'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#d6a556'; g.fillRect(14, 0, 8, h); g.fillRect(w - 22, 0, 8, h);
+    }, { repeat: [1, 1] });
+    const runner = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.6), new THREE.MeshStandardMaterial({ map: runnerTex, roughness: 0.95, emissive: 0xffffff, emissiveMap: runnerTex, emissiveIntensity: 0.3 }));
+    runner.rotation.x = -Math.PI / 2; runner.position.set(0, -0.112, Z0 + T + 0.5 + 1.8); add(runner);
+    // kerb along the pavement edge
+    box(30, 0.16, 0.16, new THREE.MeshStandardMaterial({ color: 0xb9b2a6, roughness: 0.9, emissive: 0xb9b2a6, emissiveIntensity: 0.25 }), 0, -0.18, Z0 + T + 4.5);
+    // two black street lamps
+    for (const sd of [-1, 1]) {
+      const lx = sd * 7.2, lz = Z0 + T + 4.0;
+      const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 3.8, 10), F.black); post.position.set(lx, -0.12 + 1.9, lz); add(post);
+      const head = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.1, 0.4, 6), F.black); head.position.set(lx, 3.95, lz); add(head);
+      const glass2 = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.09, 0.3, 6), G.soft); glass2.position.set(lx, 3.72, lz); add(glass2);
+    }
+
+    // neighbouring buildings either side
+    const neighbour = (x0, x1, h, wall, trim, label, seed) => {
+      const W2 = x1 - x0;
+      const tex = canvasTex(Math.round(W2 * 60), Math.round(h * 60), (g, w, hh) => {
+        const rr = rng(seed);
+        g.fillStyle = wall; g.fillRect(0, 0, w, hh);
+        for (let i = 0; i < w * hh * 0.01; i++) { g.fillStyle = `rgba(0,0,0,${rr() * 0.05})`; g.fillRect(rr() * w, rr() * hh, 3, 3); }
+        const m = 60;
+        g.fillStyle = trim; g.fillRect(0, hh - 4.6 * m, w, 0.25 * m);
+        for (let x = 0.8; x < W2 - 1; x += 2.2) {
+          for (const y of [5.6, 7.2]) if (y + 1.1 < h) {
+            g.fillStyle = trim; g.fillRect(x * m - 6, hh - (y + 1.1) * m - 6, 1.1 * m + 12, 1.1 * m + 12);
+            g.fillStyle = '#3c4650'; g.fillRect(x * m, hh - (y + 1.1) * m, 1.1 * m, 1.1 * m);
+            g.fillStyle = 'rgba(255,255,255,0.15)'; g.fillRect(x * m, hh - (y + 1.1) * m, 0.4 * m, 1.1 * m);
+          }
+        }
+        g.fillStyle = '#5b5550'; g.fillRect(0.6 * m, hh - 3.1 * m, (W2 - 1.2) * m, 3.1 * m);           // shopfront
+        g.fillStyle = 'rgba(255,225,170,0.35)'; g.fillRect(0.9 * m, hh - 2.6 * m, (W2 - 1.8) * m, 2.3 * m);
+        g.fillStyle = trim; g.fillRect(0.6 * m, hh - 3.9 * m, (W2 - 1.2) * m, 0.7 * m);
+        g.fillStyle = '#fbf3e3'; g.font = `600 ${0.36 * m}px Poppins, sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.fillText(label, (W2 / 2) * m, hh - 3.55 * m);
+      }, { repeat: [1, 1] });
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(W2, h), lit(tex, 0.42)); m.position.set((x0 + x1) / 2, h / 2 - 0.12, ZF - 0.01); add(m);
+    };
+    neighbour(-14.8, -FX, 7.6, '#d9c7ad', '#a88f6e', 'FLOWERS', 21);
+    neighbour(-26, -14.8, 8.8, '#c9cfd2', '#7d8a92', 'CAFE', 22);
+    neighbour(FX, 15.6, 8.2, '#e2cdb9', '#9e7a62', 'OPTICALS', 23);
+    neighbour(15.6, 26, 7.2, '#d2d6c8', '#7f8b6e', 'BAKERY', 24);
+
+    // sky dome (only seen outside and through the door)
+    const skyTex = canvasTex(8, 512, (g, w, h) => {
+      const gr = g.createLinearGradient(0, 0, 0, h);
+      gr.addColorStop(0, '#5f9bd3'); gr.addColorStop(0.42, '#a9cfee'); gr.addColorStop(0.5, '#e6eff3'); gr.addColorStop(0.53, '#d8d2c6'); gr.addColorStop(1, '#b9b1a3');
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }, { repeat: [1, 1] });
+    const sky = new THREE.Mesh(new THREE.SphereGeometry(110, 24, 16), new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false }));
+    sky.position.set(0, 0, Z0 + 6); sky.renderOrder = -1; add(sky);
   }
 
   // ceiling: side bays + raised central coffer with backlit jaali panels
@@ -1932,6 +2149,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     if (!w || !h) return;
     renderer.setSize(w, h, false); if (composer) composer.setSize(w, h);
     camera.aspect = w / h; camera.fov = w / h < 1 ? 66 : w / h < 1.5 ? 56 : 50; camera.updateProjectionMatrix();
+    if (state.mode === 'about') { const v = aboutView(); aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); }
     if (state.station && PRES[state.station]) {
       const v = presView(state.station);
       if (state.mode === 'present') { camPos.copy(v.pos); camTgt.copy(v.target); } else if (tween && state.mode === 'transition') { tween.toP.copy(v.pos); tween.toT.copy(v.target); }
@@ -2039,7 +2257,9 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     } else if (tween) {
       // real time (up to 0.2 s per frame), so a slow phone still arrives on time instead of in slow motion
       tween.t = Math.min(1, tween.t + Math.min(rawDt, 0.2) / tween.dur);
-      if (tween.walk) {
+      if (tween.fn) {
+        tween.fn(tween.t * tween.dur);
+      } else if (tween.walk) {
         stepWalk(tween, easeWalk(tween.t));
         if (tween.t >= 1) { camPos.copy(tween.toP); camTgt.copy(tween.toT); }
       } else {
@@ -2047,6 +2267,10 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
         camPos.lerpVectors(tween.fromP, tween.toP, k); camTgt.lerpVectors(tween.fromT, tween.toT, k);
       }
       if (tween.t >= 1) { const d = tween.done; tween = null; d && d(); }
+    } else if (state.mode === 'about') {
+      // standing on the road: a slow, gentle sway so the shop front feels alive
+      camPos.copy(aboutAt.pos); camPos.x += Math.sin(t * 0.22) * 0.45; camPos.y += Math.sin(t * 0.31) * 0.05;
+      camTgt.copy(aboutAt.target);
     } else if (state.mode === 'tour') {
       if (!tour.snapped && performance.now() - tour.lastInput > 200) snap();
       tour.cur = smoothDamp(tour.cur, tour.target, tour.vel, 0.62, dt);
@@ -2081,6 +2305,55 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   }
 
   const stationView = (p) => ({ pos: posCurve.getPoint(p), target: tgtCurve.getPoint(p) });
+
+  // ---- About: turn to the door, walk out onto the road, turn round and look at the shop ----
+  const aboutAt = { pos: new V3(), target: new V3() };
+  function aboutView() {
+    const portrait = camera.aspect < 1;
+    // phones are narrow: stand further back so the whole signboard fits
+    return { pos: new V3(0, portrait ? 1.75 : 1.9, portrait ? 25.7 : 24.2), target: new V3(0, portrait ? 4.0 : 4.1, HALL.zMax + 0.3) };
+  }
+  const yawOf = (d) => Math.atan2(d.x, d.z);
+  const dirOf = (yaw, pitch) => new V3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  function walkOut(done) {
+    const start = camPos.clone(), d0 = camTgt.clone().sub(camPos).normalize();
+    let yaw0 = yawOf(d0); const pitch0 = Math.asin(THREE.MathUtils.clamp(d0.y, -1, 1));
+    if (yaw0 < 0) yaw0 += TAU; // turn round to face the door (yaw 0 / 2π) the short way
+    const yawDoor = yaw0 > Math.PI ? TAU : 0;
+    const out = new THREE.CatmullRomCurve3([start, new V3(0, 1.62, Math.max(start.z + 0.8, 11.4)), new V3(0, 1.62, HALL.zMax + 1.2), new V3(0, 1.62, HALL.zMax + 5.2), new V3(0, 1.66, HALL.zMax + 7.9)], false, 'centripetal', 0.5);
+    const len = out.getLength(), end = aboutView();
+    const dEnd = end.target.clone().sub(end.pos), distEnd = dEnd.length(); dEnd.normalize();
+    const pitchEnd = Math.asin(dEnd.y);
+    const T1 = 1.3, T2 = T1 + THREE.MathUtils.clamp(len / 2.1, 3.2, 6.5), T3 = T2 + 3.0;
+    const from3 = out.getPointAt(1);
+    tween = { t: 0, dur: T3, done, fn: (ts) => {
+      if (ts < T1) { // 1. turn round towards the door
+        const k = easeWalk(ts / T1);
+        camPos.copy(start);
+        camTgt.copy(start).addScaledVector(dirOf(THREE.MathUtils.lerp(yaw0, yawDoor, k), THREE.MathUtils.lerp(pitch0, 0, k)), 3);
+      } else if (ts < T2) { // 2. walk out through the door and across the pavement
+        const k = easeWalk((ts - T1) / (T2 - T1));
+        out.getPointAt(k, camPos);
+        camPos.y += Math.sin(k * len * 3.6) * 0.012 * Math.sin(Math.PI * k);
+        camTgt.copy(camPos).addScaledVector(dirOf(0, -0.02), 3);
+      } else { // 3. step back across the road while turning round to face the shop
+        const k = easeWalk(Math.min(1, (ts - T2) / (T3 - T2)));
+        camPos.lerpVectors(from3, end.pos, k);
+        const yaw = THREE.MathUtils.lerp(0, Math.PI, k), pitch = THREE.MathUtils.lerp(-0.02, pitchEnd, k);
+        camTgt.copy(camPos).addScaledVector(dirOf(yaw, pitch), THREE.MathUtils.lerp(3, distEnd, k));
+      }
+    } };
+  }
+  // doors swing open when someone comes near them (inside or out)
+  {
+    let open = 0;
+    updaters.push((t, dt) => {
+      const want = camPos.z > HALL.zMax - 2.0 && Math.abs(camPos.x) < 3 ? 1 : 0;
+      open += THREE.MathUtils.clamp(want - open, -dt * 0.9, dt * 1.4);
+      const a = smooth01(0, 1, open) * 1.3;
+      for (const d of doorLeaves) d.hinge.rotation.y = d.s * a;
+    });
+  }
   const leaveModes = () => { if (state.mode === 'orbit') { orbit.enabled = false; orbit.autoRotate = false; } };
 
   const closeScreen = () => { scr.want = 0; scr.pending = null; };
@@ -2108,6 +2381,19 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       tour.cur = tour.target = 0; tour.vel.v = 0; tour.snapped = true;
       state.mode = 'transition'; canvas.style.cursor = 'default';
       return new Promise((resolve) => walkTo(stationView(0), () => { state.mode = 'tour'; tour.station = -1; resolve(); }));
+    },
+    /** Walk out of the shop and look at it from the road (About). */
+    about() {
+      closeScreen(); leaveModes();
+      for (const f of Object.values(faces)) f.talking = false;
+      state.station = null; state.mode = 'transition'; canvas.style.cursor = 'default';
+      const outside = camPos.z > HALL.zMax;
+      return new Promise((resolve) => {
+        const go = () => walkOut(() => { const v = aboutView(); aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'about'; resolve(); });
+        if (outside) { const v = aboutView(); flyTo(v, 1.2, () => { aboutAt.pos.copy(v.pos); aboutAt.target.copy(v.target); state.mode = 'about'; resolve(); }); }
+        else if (camPos.distanceTo(stationView(0).pos) > 1.2) walkTo(stationView(0), go); // first back to the entrance
+        else go();
+      });
     },
     talk(id, on) { if (faces[id]) faces[id].talking = on; },
     /** The saleswoman glances at the screen for a moment. */

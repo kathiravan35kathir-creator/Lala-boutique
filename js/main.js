@@ -104,6 +104,7 @@ function applyLang() {
   const l = getLang();
   $$('.dlg-lang button').forEach((b) => b.classList.toggle('on', b.dataset.lang === l));
   $$('[data-t]').forEach((e) => { e.textContent = t(e.dataset.t); });
+  if (!$('#aboutCard').hidden) showAbout(); // re-say the About card in the new language
   renderShopbar();
   if (S.station && S.station !== 'billing') renderGrid();
   if (S.station === 'billing' && !$('#checkout').hidden && !$('#checkout').querySelector('.done-card')) renderCheckout();
@@ -135,7 +136,7 @@ async function enter(id) {
   if (id === 'home') return goHome();
   if (id === 'billing') return goBilling();
   if (!SECTIONS.includes(id)) return;
-  exitModes();
+  exitModes(); leaveOutside();
   const nav = ++S.nav;
   body.classList.add('in-shop');
   setActive(id);
@@ -165,7 +166,7 @@ function askLanguage(then) {
   ]);
 }
 async function goHome() {
-  exitModes();
+  exitModes(); leaveOutside();
   ++S.nav;
   hideDialogue(); closeDetail(true);
   S.station = null; S.product = null;
@@ -174,7 +175,7 @@ async function goHome() {
   await showroom.home();
 }
 async function goBilling() {
-  exitModes();
+  exitModes(); leaveOutside();
   const nav = ++S.nav;
   body.classList.add('in-shop');
   setActive('billing');
@@ -189,6 +190,33 @@ async function goBilling() {
   if (!hasLang()) askLanguage(sayBill); else sayBill();
 }
 
+// ---- About: walk out of the shop and see it from the road ----
+const aboutCard = $('#aboutCard');
+function leaveOutside() { body.classList.remove('outside'); aboutCard.classList.remove('show'); aboutCard.hidden = true; }
+function showAbout() {
+  $('#aboutName').textContent = S.settings.shopName || 'Lala Boutique';
+  const wa = $('#aboutWa'), num = S.settings.whatsapp;
+  wa.hidden = !num;
+  if (num) wa.href = `https://wa.me/${num}?text=${encodeURIComponent(getLang() === 'ta' ? 'வணக்கம்! உங்க கடையைப் பற்றி தெரிந்துகொள்ள விரும்புகிறேன்.' : 'Hello! I would like to know more about your shop.')}`;
+  aboutCard.hidden = false;
+  requestAnimationFrame(() => aboutCard.classList.add('show'));
+}
+async function goAbout() {
+  exitModes();
+  const nav = ++S.nav;
+  hideDialogue(); closeDetail(true);
+  S.station = null; S.product = null;
+  $('#checkout').hidden = true;
+  leaveOutside();
+  body.classList.remove('in-shop'); body.classList.add('outside');
+  setActive(null);
+  await showroom.about();
+  if (nav !== S.nav) return;
+  showAbout();
+}
+$('#aboutBtn').addEventListener('click', goAbout);
+$('#aboutIn').addEventListener('click', goHome);
+
 cats.forEach((c) => c.addEventListener('click', () => enter(c.dataset.focus)));
 $('.logo').addEventListener('click', (e) => { e.preventDefault(); goHome(); });
 $('#sbHome').addEventListener('click', goHome);
@@ -197,7 +225,7 @@ $('#finishBtn').addEventListener('click', goBilling);
 $('#cartBtn').addEventListener('click', goBilling);
 window.addEventListener('keydown', (e) => {
   if (e.key !== 'Escape' || body.classList.contains('exploring')) return;
-  if (!$('#detail').hidden) closeDetail(); else if (body.classList.contains('in-shop')) goHome();
+  if (!$('#detail').hidden) closeDetail(); else if (body.classList.contains('in-shop') || body.classList.contains('outside')) goHome();
 });
 
 // search: jump to the product's table and open it
