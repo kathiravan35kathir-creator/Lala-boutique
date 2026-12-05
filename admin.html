@@ -77,6 +77,17 @@
         <h2>Shop</h2>
         <label>Shop name<input name="shopName" required></label>
         <label>WhatsApp number for orders <small>with country code, e.g. 919876543210</small><input name="whatsapp" inputmode="tel" placeholder="91XXXXXXXXXX"></label>
+        <h2>About panel <small>(the side panel next to the shop front, after the About button)</small></h2>
+        <label>Heading<input name="about.title" maxlength="80" placeholder="e.g. Visit our boutique"></label>
+        <label>About the shop<textarea name="about.text" rows="3" maxlength="800" placeholder="A few lines about the shop"></textarea></label>
+        <label>Highlights <small>one per line</small><textarea name="about.highlights" rows="3" maxlength="800" placeholder="Custom stitching&#10;Bridal collections&#10;Free alterations"></textarea></label>
+        <label>Address<textarea name="about.address" rows="2" maxlength="300"></textarea></label>
+        <div class="grid2">
+          <label>Opening hours<input name="about.hours" maxlength="200" placeholder="Mon–Sat 10 am – 9 pm"></label>
+          <label>Phone<input name="about.phone" inputmode="tel" maxlength="30"></label>
+          <label>Instagram <small>username</small><input name="about.instagram" maxlength="60" placeholder="@lalaboutique"></label>
+          <label>Google Maps link<input name="about.maps" type="url" maxlength="500" placeholder="https://maps.app.goo.gl/…"></label>
+        </div>
         <h2>Saleswomen's names</h2>
         <div class="grid2">
           <label>Crop Tops<input name="staff.croptops"></label>

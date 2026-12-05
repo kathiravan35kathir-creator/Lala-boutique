@@ -202,14 +202,19 @@ async function loadSettings() {
   el.shopName.value = s.shopName; el.whatsapp.value = s.whatsapp || '';
   $('#waWarn').hidden = !!s.whatsapp;
   for (const k of Object.keys(s.staff || {})) if (el[`staff.${k}`]) el[`staff.${k}`].value = s.staff[k];
+  for (const k of ABOUT_KEYS) el[`about.${k}`].value = (s.about && s.about[k]) || '';
 }
+const ABOUT_KEYS = ['title', 'text', 'highlights', 'address', 'hours', 'phone', 'instagram', 'maps'];
 $('#sForm').addEventListener('submit', async (e) => {
   e.preventDefault();
   const el = e.target.elements, staff = {};
   for (const k of ['croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets', 'pants', 'billing']) staff[k] = el[`staff.${k}`].value;
+  const about = {};
+  for (const k of ABOUT_KEYS) about[k] = el[`about.${k}`].value;
   try {
-    const s = await call('PUT', 'api/admin/settings', { shopName: el.shopName.value, whatsapp: el.whatsapp.value, staff });
+    const s = await call('PUT', 'api/admin/settings', { shopName: el.shopName.value, whatsapp: el.whatsapp.value, staff, about });
     el.whatsapp.value = s.whatsapp; $('#waWarn').hidden = !!s.whatsapp;
+    for (const k of ABOUT_KEYS) el[`about.${k}`].value = (s.about && s.about[k]) || '';
     $('#sMsg').textContent = s.whatsapp ? `Saved ✓ Orders will go to WhatsApp +${s.whatsapp}` : 'Saved ✓ (no WhatsApp number yet)';
   } catch (ex) { $('#sMsg').textContent = ex.message; }
   setTimeout(() => { $('#sMsg').textContent = ''; }, 6000);

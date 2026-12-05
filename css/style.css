@@ -417,6 +417,8 @@ body.outside .cats{transform:translate(-50%,40px)}
 .about-wa[hidden]{display:none}
 /* About side panel: right of the shop front, turned a little towards the middle */
 .about-side{position:absolute;z-index:8;right:2.5vw;top:calc(var(--hdr,88px) + 9vh);max-height:calc(100% - var(--hdr,88px) - 18vh);width:min(330px,24vw);perspective:1400px;pointer-events:none}
+.about-side:not([hidden]){display:flex;flex-direction:column}
+.about-side-in{min-height:0}
 .about-side[hidden]{display:none}
 .about-side-in{max-height:100%;box-sizing:border-box;padding:24px 22px;border-radius:16px;background:rgba(250,243,234,.94);border:1.5px solid rgba(185,138,78,.75);box-shadow:-14px 18px 40px rgba(30,5,15,.3);color:#3d2530;overflow:auto;pointer-events:auto;
   transform-origin:right center;transform:rotateY(-16deg) translateX(40px);opacity:0;transition:opacity .7s .15s,transform .8s .15s}
@@ -434,11 +436,39 @@ body.outside .cats{transform:translate(-50%,40px)}
 .company-card .about-side-in{display:flex;flex-direction:column;gap:10px;border-color:rgba(91,140,255,.55)}
 .company-name{margin:0;font:700 28px/1.15 Poppins,sans-serif;background:linear-gradient(90deg,#3b82f6,#7c3aed);-webkit-background-clip:text;background-clip:text;color:transparent}
 .company-text{margin:0;font-size:14px;line-height:1.6}
-.company-card .about-in{align-self:flex-start}
+.company-card .about-in{align-self:flex-start;margin-top:4px}
+.company-head{display:flex;align-items:center;gap:12px}
+.company-logo{width:56px;height:auto;flex:none;filter:drop-shadow(0 4px 8px rgba(79,70,229,.25))}
+.company-card .company-name{font-size:23px}
+.company-tag{margin:0;font:500 13.5px/1.45 Poppins,sans-serif;color:#4f46e5;font-style:italic}
+.company-sub{margin:4px 0 0;font:600 11px Poppins,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:#9a6b3c}
+.company-services{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;font-size:13px;line-height:1.35}
+.company-services li{position:relative;padding-left:14px}
+.company-services li::before{content:'';position:absolute;left:0;top:.45em;width:6px;height:6px;border-radius:2px;background:linear-gradient(135deg,#8b2cf5,#0ea5e9)}
+.company-contact{display:flex;flex-direction:column;gap:6px;padding-top:10px;border-top:1px solid rgba(91,140,255,.25)}
+.company-row{display:flex;align-items:center;gap:9px;font-size:13.5px;color:#3d2530;text-decoration:none;transition:color .2s}
+.company-row:hover,.company-row:focus-visible{color:#3b6fe0;outline:0}
+.company-row svg{width:16px;height:16px;flex:none;fill:currentColor}
+.about-side-body{border-top:1px solid rgba(185,138,78,.35);padding-top:12px}
+.ab-title{margin:0 0 6px;font:600 italic 22px/1.2 'Playfair Display',serif;color:var(--plum)}
+.ab-text{margin:0 0 10px;white-space:pre-line}
+.ab-list{margin:0 0 10px;padding:0;list-style:none}
+.ab-list li{position:relative;padding-left:16px;margin:3px 0}
+.ab-list li::before{content:'';position:absolute;left:2px;top:.6em;width:6px;height:6px;transform:rotate(45deg);background:#b98a4e}
+.ab-rows{display:flex;flex-direction:column;gap:7px}
+.ab-row{display:flex;align-items:flex-start;gap:9px;margin:0;color:#3d2530;text-decoration:none;white-space:pre-line;transition:color .2s}
+a.ab-row:hover,a.ab-row:focus-visible{color:var(--plum);text-decoration:underline;outline:0}
+.ab-row svg{width:16px;height:16px;flex:none;margin-top:3px;fill:#9a6b3c}
+.about-more{display:none}
+.company-card{width:min(360px,28vw)}
 @media (max-width:1040px){
   #aboutSide{display:none}
+  .about-more:not(:empty){display:block;max-height:30vh;overflow:auto;margin-top:10px;padding-top:10px;border-top:1px solid rgba(185,138,78,.35);text-align:left;font-size:13px;line-height:1.5}
+  .about-more .ab-title{font-size:18px}
   .powered-mini{display:block}
-  .company-card{top:auto;left:16px;right:16px;bottom:16px;width:auto;perspective:none}
+  .company-card{top:auto;left:16px;right:16px;bottom:16px;width:auto;max-height:min(56vh,520px);perspective:none}
+  .company-card .about-side-in{padding:16px 18px;gap:8px}
+  .company-card .company-text{display:none}
   .company-card .about-side-in{transform:translateY(24px)}
   .company-card.show .about-side-in{transform:none}
 }

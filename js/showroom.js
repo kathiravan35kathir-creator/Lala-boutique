@@ -705,28 +705,70 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       // entrance canopy with downlights
       box(6.4, 0.22, 2.6, steel, 0, 3.4, ZB - 0.7);
       for (let x = -2.6; x <= 2.61; x += 1.3) { const dl = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.03, 12), G.soft); dl.position.set(x, 3.28, ZB - 1.2); add(dl); }
-      // the BytBeta logo: rounded square mark + wordmark, glowing on the tower crown and over the door
-      const logoTex = (wordmark) => canvasTex(1024, 256, (g, w, h) => {
-        g.clearRect(0, 0, w, h);
-        const s = 176, x0 = wordmark ? 40 : (w - s) / 2, y0 = (h - s) / 2;
-        const gr = g.createLinearGradient(x0, y0, x0 + s, y0 + s); gr.addColorStop(0, '#3b82f6'); gr.addColorStop(1, '#7c3aed');
-        g.fillStyle = gr; g.beginPath(); g.roundRect(x0, y0, s, s, 38); g.fill();
-        g.fillStyle = '#ffffff'; g.font = '800 128px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('B', x0 + s / 2 + 2, y0 + s / 2 + 8);
-        g.fillStyle = 'rgba(255,255,255,0.95)'; g.fillRect(x0 + s * 0.68, y0 + s * 0.2, 14, 14);   // "bit" dot
-        if (wordmark) {
-          g.textAlign = 'left'; g.fillStyle = '#ffffff'; g.font = '700 118px Poppins, sans-serif'; g.fillText('BytBeta', x0 + s + 40, h * 0.42);
-          g.font = '500 40px Poppins, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '22px'; g.fillStyle = '#cfe0ff'; g.fillText('SOLUTIONS', x0 + s + 46, h * 0.82);
-        }
+      // the BytBeta logo: the company's own mark (assets/bytbeta/mark.png) + wordmark.
+      // Textures are drawn once the picture and the Poppins font have loaded.
+      const markImg = new Image(); markImg.src = 'assets/bytbeta/mark.png';
+      const brandReady = Promise.all([
+        markImg.decode().catch(() => {}),
+        document.fonts.load('600 100px "Poppins"').catch(() => {}),
+        document.fonts.load('500 40px "Poppins"').catch(() => {}),
+      ]);
+      const brandTex = (w, h, draw) => {
+        const tex = canvasTex(w, h, () => {}); tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+        brandReady.then(() => { const g = tex.image.getContext('2d'); g.clearRect(0, 0, w, h); draw(g, w, h); tex.needsUpdate = true; });
+        return tex;
+      };
+      const drawMark = (g, x, y, s) => { if (markImg.naturalWidth) g.drawImage(markImg, x, y, s, s * markImg.naturalHeight / markImg.naturalWidth); };
+      const fitFont = (g, text, weight, maxW, maxH) => { let px = maxH; g.font = `${weight} ${px}px Poppins, sans-serif`; const mw = g.measureText(text).width; if (mw > maxW) { px = Math.floor(px * maxW / mw); g.font = `${weight} ${px}px Poppins, sans-serif`; } return px; };
+      const brandGrad = (g, x0, x1) => { const gr = g.createLinearGradient(x0, 0, x1, 0); gr.addColorStop(0, '#8b2cf5'); gr.addColorStop(0.55, '#4f46e5'); gr.addColorStop(1, '#0ea5e9'); return gr; };
+      // flat wordmark for small signs (door canopy, plaza monolith): mark + BYTBETA + SOLUTIONS
+      const wordmarkTex = (light) => brandTex(1024, 256, (g, w, h) => {
+        drawMark(g, 24, 28, 200);
+        g.textAlign = 'left'; g.textBaseline = 'alphabetic';
+        fitFont(g, 'BYTBETA', 600, w - 280, 128); g.fillStyle = light ? '#ffffff' : brandGrad(g, 250, w); g.fillText('BYTBETA', 250, h * 0.6);
+        g.font = '500 40px Poppins, sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '20px'; g.fillStyle = light ? '#cfe0ff' : '#1e1b4b'; g.fillText('SOLUTIONS', 256, h * 0.86);
       });
       const glowSign = (tex, w, h) => new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
-      const crown = glowSign(logoTex(true), 10.4, 2.6); crown.rotation.y = Math.PI; crown.position.set(0, th - 1.75, ZB - 0.14); add(crown);
-      box(11.2, 3.0, 0.1, new THREE.MeshStandardMaterial({ color: 0x18202c, roughness: 0.5, emissive: 0x18202c, emissiveIntensity: 0.6 }), 0, th - 1.75, ZB - 0.02); // dark panel behind
-      const door = glowSign(logoTex(true), 4.8, 1.2); door.rotation.y = Math.PI; door.position.set(0, 4.05, ZB - 1.92); add(door);
+      // solid 3D letters: the cut-out picture stacked into a thick slab, front face in full colour,
+      // the depth behind it in darker shades (reads as extruded letters from the road)
+      const extrude = (tex, w, h, depth, layers = 22) => {
+        const grp = new THREE.Group(), geo = new THREE.PlaneGeometry(w, h);
+        for (let i = layers; i >= 1; i--) {
+          const k = 0.62 - 0.3 * (i / layers);
+          const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.45, color: new THREE.Color(k, k, k * 1.12), toneMapped: false, side: THREE.DoubleSide }));
+          m.position.z = -depth * i / layers; grp.add(m);
+        }
+        grp.add(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex, alphaTest: 0.06, transparent: true, toneMapped: false })));
+        grp.rotation.y = Math.PI; return grp;
+      };
+      // ROOFTOP SIGN, like a big tech campus: the B mark, BYTBETA and SOLUTIONS standing on the roof
+      {
+        const roof = th - 0.12 + 0.5, zf = ZB - 0.02, D = 0.5;
+        const markTex3 = brandTex(512, 512, (g, w) => drawMark(g, 0, (512 - w * markImg.naturalHeight / markImg.naturalWidth) / 2, w));
+        const mark3 = extrude(markTex3, 3.5, 3.5, D); mark3.position.set(4.75, roof + 1.85, zf); add(mark3);
+        const nameTex = brandTex(2048, 512, (g, w, h) => {
+          g.textAlign = 'center'; g.textBaseline = 'middle'; fitFont(g, 'BYTBETA', 600, w - 24, 430);
+          g.fillStyle = brandGrad(g, 0, w); g.fillText('BYTBETA', w / 2, h * 0.56);
+        });
+        const name3 = extrude(nameTex, 9.0, 2.25, D); name3.position.set(-1.75, roof + 0.95 + 1.125, zf); add(name3);
+        const subTex = brandTex(2048, 256, (g, w, h) => {
+          g.textAlign = 'center'; g.textBaseline = 'middle'; if ('letterSpacing' in g) g.letterSpacing = '64px';
+          g.font = '600 150px Poppins, sans-serif'; g.fillStyle = '#1e1b4b'; g.fillText('SOLUTIONS', w / 2 + 32, h * 0.55);
+        });
+        const sub3 = extrude(subTex, 9.0, 1.125, 0.22, 10); sub3.position.set(-1.75, roof + 0.5, zf); add(sub3);
+        // steel frame the letters are bolted to
+        for (const x of [-5.6, -2.4, 1.0, 3.6, 6.0]) box(0.12, 3.6, 0.12, steel, x, roof + 1.8, zf + 0.75);
+        box(12.6, 0.12, 0.12, steel, -0.1, roof + 2.9, zf + 0.75);
+        box(12.6, 0.12, 0.12, steel, -0.1, roof + 0.25, zf + 0.75);
+      }
+      // a slim glowing brand line along the top of the glass
+      box(tw - 0.2, 0.12, 0.06, new THREE.MeshBasicMaterial({ color: 0x6d5cf6, toneMapped: false }), 0, th - 0.55, ZB - 0.05);
+      const door = glowSign(wordmarkTex(true), 4.8, 1.2); door.rotation.y = Math.PI; door.position.set(0, 4.05, ZB - 1.92); add(door);
       // plaza: monolith sign, planters, flagpoles
       const mono = box(1.5, 2.6, 0.5, new THREE.MeshStandardMaterial({ color: 0x1d2531, roughness: 0.4, metalness: 0.3, emissive: 0x1d2531, emissiveIntensity: 0.5 }), -5.6, 1.18, ZK + 1.2);
-      const monoLogo = glowSign(logoTex(false), 1.6, 0.4); monoLogo.rotation.y = Math.PI; monoLogo.position.set(-5.6, 2.0, ZK + 0.94); add(monoLogo);
-      const monoTxt = glowSign(canvasTex(512, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '600 52px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BytBeta', w / 2, h * 0.36); g.font = '400 28px Poppins, sans-serif'; g.fillStyle = '#cfe0ff'; g.fillText('S O L U T I O N S', w / 2, h * 0.8); }), 1.3, 0.33);
-      monoTxt.rotation.y = Math.PI; monoTxt.position.set(-5.6, 1.45, ZK + 0.94); add(monoTxt);
+      const monoMark = glowSign(brandTex(256, 256, (g, w) => drawMark(g, 0, 0, w)), 0.9, 0.9); monoMark.rotation.y = Math.PI; monoMark.position.set(-5.6, 1.95, ZK + 0.94); add(monoMark);
+      const monoTxt = glowSign(brandTex(512, 128, (g, w, h) => { g.fillStyle = '#ffffff'; g.font = '600 52px Poppins, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('BYTBETA', w / 2, h * 0.36); g.font = '400 28px Poppins, sans-serif'; g.fillStyle = '#cfe0ff'; g.fillText('S O L U T I O N S', w / 2, h * 0.8); }), 1.3, 0.33);
+      monoTxt.rotation.y = Math.PI; monoTxt.position.set(-5.6, 1.25, ZK + 0.94); add(monoTxt);
       const leaf = new THREE.MeshStandardMaterial({ color: 0x2f6b35, roughness: 0.8, emissive: 0x2f6b35, emissiveIntensity: 0.35 });
       for (const x of [-9.5, -3.6, 3.6, 9.5]) {
         box(1.4, 0.6, 1.0, lightStone, x, 0.18, ZK + 1.4);
@@ -2418,7 +2460,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // BytBeta tower across the road (front face at the far kerb + 2.4 m)
   function companyView() {
     const portrait = camera.aspect < 1, zb = HALL.zMax + 0.25 + 27.4;
-    return { pos: new V3(0, portrait ? 1.7 : 1.8, portrait ? 16.4 : 19.0), target: new V3(0, portrait ? 9.4 : 9.2, zb) };
+    return { pos: new V3(0, portrait ? 1.7 : 1.8, portrait ? 15.6 : 16.6), target: new V3(0, portrait ? 11.4 : 11.2, zb) };
   }
   const yawOf = (d) => Math.atan2(d.x, d.z);
   // turn on the spot (and drift to a new spot), sweeping yaw and pitch so it reads as a head turn

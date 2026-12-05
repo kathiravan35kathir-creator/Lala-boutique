@@ -195,7 +195,40 @@ const aboutCard = $('#aboutCard'), aboutSide = $('#aboutSide'), companyCard = $(
 const hidePanel = (el) => { el.classList.remove('show'); el.hidden = true; };
 const showPanel = (el) => { el.hidden = false; requestAnimationFrame(() => el.classList.add('show')); };
 function leaveOutside() { body.classList.remove('outside'); for (const el of [aboutCard, aboutSide, companyCard]) hidePanel(el); }
+// the owner's own About details (admin page → Settings → About panel), drawn into the side panel
+// (big screens) and into the About card (phones, where the side panel has no room)
+const ICONS = {
+  address: '<path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/>',
+  hours: '<path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm1 10.4 3.6 2.1-.8 1.4L11 13V6h2z"/>',
+  phone: '<path d="M6.6 10.8a15.1 15.1 0 0 0 6.6 6.6l2.2-2.2a1 1 0 0 1 1-.25 11.4 11.4 0 0 0 3.6.57 1 1 0 0 1 1 1V20a1 1 0 0 1-1 1A17 17 0 0 1 3 4a1 1 0 0 1 1-1h3.5a1 1 0 0 1 1 1c0 1.25.2 2.45.57 3.57a1 1 0 0 1-.25 1z"/>',
+  instagram: '<rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.3" cy="6.7" r="1.2"/>',
+};
+function aboutDetails(root) {
+  const a = S.settings.about || {};
+  root.replaceChildren();
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
+  if (a.title) root.append(el('h3', 'ab-title', a.title));
+  if (a.text) root.append(el('p', 'ab-text', a.text));
+  const hl = (a.highlights || '').split(/\r?\n/).map((x) => x.trim()).filter(Boolean);
+  if (hl.length) { const ul = el('ul', 'ab-list'); hl.forEach((x) => ul.append(el('li', '', x))); root.append(ul); }
+  const rows = [];
+  if (a.address) rows.push(['address', a.address, a.maps || '']);
+  if (a.hours) rows.push(['hours', a.hours, '']);
+  if (a.phone) rows.push(['phone', a.phone, 'tel:' + a.phone.replace(/[^\d+]/g, '')]);
+  if (a.instagram) rows.push(['instagram', '@' + a.instagram, `https://www.instagram.com/${encodeURIComponent(a.instagram)}/`]);
+  if (rows.length) {
+    const box = el('div', 'ab-rows');
+    for (const [k, text, href] of rows) {
+      const r = el(href ? 'a' : 'p', 'ab-row');
+      if (href) { r.href = href; if (href.startsWith('https:')) { r.target = '_blank'; r.rel = 'noopener'; } }
+      r.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[k]}</svg>`;
+      r.append(el('span', '', text)); box.append(r);
+    }
+    root.append(box);
+  }
+}
 function showAbout() {
+  aboutDetails($('#aboutSideBody')); aboutDetails($('#aboutMore'));
   $('#aboutName').textContent = S.settings.shopName || 'Lala Boutique';
   const wa = $('#aboutWa'), num = S.settings.whatsapp;
   wa.hidden = !num;

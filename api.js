@@ -15,6 +15,8 @@ const DEFAULT_SETTINGS = {
   shopName: 'Lala Boutique',
   whatsapp: '',
   currency: '₹',
+  // the About side panel next to the shop front (all optional; empty fields are not shown)
+  about: { title: '', text: '', highlights: '', address: '', hours: '', phone: '', instagram: '', maps: '' },
   staff: { croptops: 'Divya', anarkali: 'Meena', sarees: 'Priya', shortkurtis: 'Kavya', kurtisets: 'Anitha', pants: 'Revathi', billing: 'Lakshmi', new: 'Lala' },
 };
 
@@ -28,7 +30,7 @@ function normWhatsapp(v) {
 const ENV_WHATSAPP = normWhatsapp(process.env.WHATSAPP_NUMBER);
 async function settings() {
   const saved = (await db.getSettings()) || {};
-  const s = { ...DEFAULT_SETTINGS, ...saved, staff: { ...DEFAULT_SETTINGS.staff, ...(saved.staff || {}) } };
+  const s = { ...DEFAULT_SETTINGS, ...saved, staff: { ...DEFAULT_SETTINGS.staff, ...(saved.staff || {}) }, about: { ...DEFAULT_SETTINGS.about, ...(saved.about || {}) } };
   if (!s.whatsapp) s.whatsapp = ENV_WHATSAPP;
   return s;
 }
@@ -134,7 +136,7 @@ async function route({ method: m, url, headers, body: raw, ip }) {
   const body = (limit) => parseBody(raw, limit);
 
   if (url === '/api/products' && m === 'GET') return ok(await listProducts());
-  if (url === '/api/settings' && m === 'GET') { const s = await settings(); return ok({ shopName: s.shopName, currency: s.currency, staff: s.staff, hasWhatsapp: !!s.whatsapp, whatsapp: s.whatsapp }); }
+  if (url === '/api/settings' && m === 'GET') { const s = await settings(); return ok({ shopName: s.shopName, currency: s.currency, staff: s.staff, hasWhatsapp: !!s.whatsapp, whatsapp: s.whatsapp, about: s.about }); }
 
   if (url === '/api/orders' && m === 'POST') {
     const b = body(200 * 1024);
@@ -191,7 +193,17 @@ async function route({ method: m, url, headers, body: raw, ip }) {
     for (const k of Object.keys(DEFAULT_SETTINGS.staff)) if (b.staff && str(b.staff[k], 30)) staff[k] = str(b.staff[k], 30);
     const typed = str(b.whatsapp, 20), wa = normWhatsapp(typed);
     if (typed.replace(/[^\d]/g, '') && !wa) return err(400, 'Enter the WhatsApp number with country code, e.g. 919876543210.');
-    const next = { shopName: str(b.shopName, 60) || cur.shopName, whatsapp: wa, currency: cur.currency, staff };
+    let about = cur.about;
+    if (b.about && typeof b.about === 'object') {
+      const a = b.about, maps = str(a.maps, 500);
+      about = {
+        title: str(a.title, 80), text: str(a.text, 800), highlights: str(a.highlights, 800),
+        address: str(a.address, 300), hours: str(a.hours, 200), phone: str(a.phone, 30),
+        instagram: str(a.instagram, 60).replace(/^@+/, '').replace(/[^\w.]/g, ''),
+        maps: /^https:\/\//i.test(maps) ? maps : '',
+      };
+    }
+    const next = { shopName: str(b.shopName, 60) || cur.shopName, whatsapp: wa, currency: cur.currency, staff, about };
     await db.saveSettings(next); return ok(next);
   }
   if (url === '/api/admin/settings' && m === 'GET') return ok(await settings());
