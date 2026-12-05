@@ -221,6 +221,15 @@ $('#aboutIn').addEventListener('click', goHome);
 async function goCompany(e) {
   e.preventDefault();
   const nav = ++S.nav;
+  if (!body.classList.contains('outside')) { // still inside: walk out onto the road first
+    exitModes(); hideDialogue(); closeDetail(true);
+    S.station = null; S.product = null;
+    $('#checkout').hidden = true;
+    body.classList.remove('in-shop'); body.classList.add('outside');
+    setActive(null);
+    await showroom.about();
+    if (nav !== S.nav) return;
+  }
   hidePanel(aboutCard); hidePanel(aboutSide);
   await showroom.company();
   if (nav !== S.nav) return;
