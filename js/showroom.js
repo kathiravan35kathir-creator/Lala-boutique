@@ -1248,18 +1248,15 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       const q = new THREE.Quaternion(), hw = new V3(), pq = new THREE.Quaternion(), fwd = new V3(), toCam = new V3();
       const phase = i * 1.3;
       let yaw = 0;
-      // face morphs (Avaturn has ARKit blendshapes): talking, blinking, a soft smile
+      // face morphs (Avaturn has ARKit blendshapes): blinking and a soft smile; the mouth stays still
       const morphs = [];
       body.traverse((o) => { if (o.morphTargetDictionary && o.morphTargetInfluences) morphs.push(o); });
       const setMorph = (name, v) => { for (const o of morphs) { const k = o.morphTargetDictionary[name]; if (k !== undefined) o.morphTargetInfluences[k] = v; } };
       const face = { talking: false, glanceUntil: 0, glanceAt: null, jaw: 0, nextBlink: 2 + phase, blink: 0 };
       faces[spot.stationId] = face;
-      setMorph('mouthSmileLeft', 0.28); setMorph('mouthSmileRight', 0.28);
+      setMorph('mouthSmileLeft', 0.03); setMorph('mouthSmileRight', 0.03);
       updaters.push((t, dt) => {
         if (!morphs.length) return;
-        const want = face.talking ? 0.16 + 0.2 * Math.abs(Math.sin(t * 11.3) * Math.sin(t * 4.7 + 1.3)) : 0;
-        face.jaw += (want - face.jaw) * Math.min(1, dt * 18);
-        setMorph('jawOpen', face.jaw); setMorph('mouthOpen', face.jaw * 0.6);
         if (t > face.nextBlink) { face.blink = 1; face.nextBlink = t + 2.5 + Math.random() * 3.5; }
         face.blink = Math.max(0, face.blink - dt * 7);
         const b = Math.sin(face.blink * Math.PI);
@@ -1289,8 +1286,8 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
   // clothing); only the kurti skirt, dupatta and jewellery are extra meshes.
   // =====================================================================
   // =====================================================================
-  // Realistic (Avaturn) saleswoman: repaint her own outfit as the Lala
-  // uniform (kurti + churidar), then add kurti skirt, dupatta, jewellery.
+  // Realistic (Avaturn) saleswoman: repaint her own outfit as a pink
+  // polka-dot kurti with cream churidar, and add the kurti's knee-length skirt.
   // =====================================================================
   function dressAvaturn(root, bones, out, headOut) {
     const meshes = {};
@@ -1330,7 +1327,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     }
     const env = (y) => { const f = THREE.MathUtils.clamp(y / step, 0, bands.length - 1), i = Math.floor(f), j = Math.min(i + 1, bands.length - 1), k = f - i, A = bands[i], C = bands[j]; return { rx: A.Rx + (C.Rx - A.Rx) * k, zf: A.Zf + (C.Zf - A.Zf) * k, zb: A.Zb + (C.Zb - A.Zb) * k }; };
     const rawBand = (y) => bands[THREE.MathUtils.clamp(Math.round(y / step), 0, bands.length - 1)];
-    const waistY = hips.y + 0.05, kurtiCut = hips.y - 0.04, chestY = (waistY + lArm.y) / 2 + 0.05;
+    const waistY = hips.y + 0.05, chestY = (waistY + lArm.y) / 2 + 0.05;
     const cb = rawBand(chestY), cz = (cb.zf + cb.zb) / 2;
     const surfZ = (x, y, front = true) => {
       let best = front ? -9 : 9;
@@ -1340,61 +1337,67 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       }
       return Math.abs(best) > 8 ? (front ? rawBand(y).zf : rawBand(y).zb) : best;
     };
-    // outfit's own neckline / sleeve ends, so trims sit on the real edges
-    const NB = 8, NW = 0.01, neckF = new Float32Array(NB).fill(-9), neckB = new Float32Array(NB).fill(-9);
+    // outfit's own sleeve ends, so the sleeve piping sits on the real edge
     let sleeveL = 0, sleeveR = 0;
     for (let i = 0; i < L.n; i++) {
+      if (L.W[i] <= 0.4) continue;
       const x = L.P[i * 3], y = L.P[i * 3 + 1], z = L.P[i * 3 + 2];
-      if (L.W[i] > 0.4) {
-        const left = x > 0, S = left ? lArm : rArm, D = left ? dirL : dirR;
-        const a = new V3(x, y, z).sub(S).dot(D);
-        if (left) sleeveL = Math.max(sleeveL, a); else sleeveR = Math.max(sleeveR, a);
-      } else if (Math.abs(x) < NB * NW && y > lArm.y - 0.25) {
-        const k = Math.floor(Math.abs(x) / NW);
-        if (z > cz) neckF[k] = Math.max(neckF[k], y); else neckB[k] = Math.max(neckB[k], y);
-      }
+      const left = x > 0, S = left ? lArm : rArm, D = left ? dirL : dirR;
+      const a = new V3(x, y, z).sub(S).dot(D);
+      if (left) sleeveL = Math.max(sleeveL, a); else sleeveR = Math.max(sleeveR, a);
     }
-    for (const arr of [neckF, neckB]) { // fill gaps from neighbours
-      for (let k = 1; k < NB; k++) if (arr[k] < -8) arr[k] = arr[k - 1];
-      for (let k = NB - 2; k >= 0; k--) if (arr[k] < -8) arr[k] = arr[k + 1];
-    }
-    const neckEdge = (x, z) => {
-      const ax = Math.abs(x); if (ax > NB * NW - 0.005) return 9;
-      const f = Math.min(NB - 1.001, ax / NW), k = Math.floor(f), arr = z > cz ? neckF : neckB;
-      return arr[k] + (arr[Math.min(NB - 1, k + 1)] - arr[k]) * (f - k);
-    };
 
-    // ---- palette and print ----
-    const PINK = [206, 26, 72], WHITE = [246, 238, 232], TRIM = [150, 152, 162], CREAM = [228, 212, 178];
-    const SP = 0.042;
-    const butta = (s, y) => {
-      const row = Math.floor(y / SP), off = (row & 1) * SP * 0.5;
-      const ds = ((s + off) % SP + SP) % SP - SP / 2, dy = ((y % SP) + SP) % SP - SP / 2;
-      const r = Math.hypot(ds, dy), a = Math.atan2(dy, ds), R = 0.0062 * (0.45 + 0.55 * Math.abs(Math.cos(2 * a)));
-      return THREE.MathUtils.clamp((R - r) / 0.0011 + 0.5, 0, 1);
+    // ---- palette and print: rani-pink cotton kurti with white polka dots, striped hems, cream churidar ----
+    const PINK = [214, 30, 78], WHITE = [248, 244, 238], CREAM = [232, 218, 192];
+    const DS = 0.028, DR = 0.0034; // polka dot spacing and radius (metres)
+    const polka = (s, y) => {
+      const row = Math.floor(y / DS), off = (row & 1) * DS * 0.5;
+      const ds = ((s + off) % DS + DS) % DS - DS / 2, dy = ((y % DS) + DS) % DS - DS / 2;
+      return THREE.MathUtils.clamp((DR - Math.hypot(ds, dy)) / 0.0009 + 0.5, 0, 1);
+    };
+    const stripes = (s, e, bw) => { // the striped band at the sleeve and hem: white edges, white bias stripes on pink
+      if (e < 0.0035 || (e > bw - 0.006 && e < bw - 0.0035)) return 1;
+      return ((((s + e) / 0.009) % 1) + 1) % 1 < 0.38 ? 1 : 0;
     };
     const mix = (o, a, b, k) => { for (let c = 0; c < 3; c++) o[c] = a[c] + (b[c] - a[c]) * k; return o; };
     const set = (o, c, k = 1) => { for (let i = 0; i < 3; i++) o[i] = c[i] * k; return o; };
+    // the outfit's own neckline, so the piping and the embroidery sit on the real edge
+    const NB = 8, NW = 0.01, neckF = new Float32Array(NB).fill(-9);
+    for (let i = 0; i < L.n; i++) {
+      const x = L.P[i * 3], y = L.P[i * 3 + 1], z = L.P[i * 3 + 2];
+      if (L.W[i] > 0.4 || Math.abs(x) >= NB * NW || y < lArm.y - 0.25 || z < cz) continue;
+      const k = Math.floor(Math.abs(x) / NW); neckF[k] = Math.max(neckF[k], y);
+    }
+    for (let k = 1; k < NB; k++) if (neckF[k] < -8) neckF[k] = neckF[k - 1];
+    for (let k = NB - 2; k >= 0; k--) if (neckF[k] < -8) neckF[k] = neckF[k + 1];
+    const neckTop = Math.min(neckF[0], neckF[1]) - 0.012; // the motif starts just under the front of the neckline
+    const kurtiCut = hips.y - 0.1;                          // the outfit is painted as kurti down to here, churidar below
+    const top = hips.y - 0.01, knee = 0.47, slitTop = hips.y - 0.11; // the kurti's skirt starts just below the waist
     const pv = new V3(), d3 = new V3();
     function shade(o, x, y, z, aw) {
-      if (aw > 0.4) { // sleeves
+      if (aw > 0.4) { // short sleeves, finished with the striped band
         const left = x > 0, S = left ? lArm : rArm, D = left ? dirL : dirR, end = left ? sleeveL : sleeveR;
         const along = d3.set(x, y, z).sub(S).dot(D);
-        if (along > end - 0.014) return set(o, TRIM);
-        if (along > end - 0.022) return set(o, WHITE, 0.92);
         pv.set(x, y, z).sub(S); const rad = pv.sub(D.clone().multiplyScalar(pv.dot(D)));
-        return mix(o, PINK, WHITE, butta(Math.atan2(rad.z, rad.y) * 0.05, along));
+        const s = Math.atan2(rad.z, rad.y) * 0.05, e = end - along;
+        if (e < 0.03) return stripes(s, e, 0.03) ? set(o, WHITE) : set(o, PINK);
+        return mix(o, PINK, WHITE, polka(s, along));
       }
       if (y > kurtiCut) {
-        const e = neckEdge(x, z) - y;
-        if (e < 0.012 && e > -0.05) return set(o, TRIM);
-        if (e < 0.018 && e > -0.05) return set(o, WHITE, 0.92);
-        if (z > cz && Math.abs(x) < 0.05 && e < 0.15 && e > 0) { // embroidered yoke
-          const ax = Math.abs(x);
-          if (Math.abs(ax - 0.035 * (1 - e / 0.15)) < 0.0022 || (ax < 0.0022 && e > 0.03) || Math.abs(Math.hypot(ax - 0.014, (e % 0.045) - 0.022) - 0.011) < 0.0016) return set(o, TRIM, 1.05);
+        const s = Math.atan2(x, z - cz) * 0.15;
+        if (z > cz) { // front: thin piping on the neckline and a white thread-work motif down the chest
+          const e = neckTop - y, ax = Math.abs(x);
+          if (ax < 0.04 && e > 0 && e < 0.13) {
+            const v = Math.abs(ax - 0.026 * (1 - e / 0.12)) < 0.0012 && e < 0.12;    // the fine V of the yoke
+            const stem = ax < 0.0011 && e > 0.015 && e < 0.12;                       // centre line
+            const buds = e > 0.02 && e < 0.1 && Math.hypot(ax - 0.007, ((e + 0.01) % 0.022) - 0.011) < 0.0022; // small buds along it
+            const tip = Math.abs(Math.hypot(ax, e - 0.12) - 0.006) < 0.0011;          // a little ring at the point
+            if (v || stem || buds || tip) return set(o, WHITE);
+          }
         }
-        return mix(o, PINK, WHITE, butta(Math.atan2(x, z - cz) * 0.16, y));
+        return mix(o, PINK, WHITE, polka(s, y));
       }
+      // churidar: cream, gathered into soft folds above the ankles
       const k = y < 0.26 ? 0.9 + 0.1 * Math.sin(y * 420 + Math.sin(Math.atan2(x, z) * 3) * 2) : 0.97 + 0.03 * Math.sin(y * 60);
       return set(o, CREAM, k);
     }
@@ -1433,52 +1436,82 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       cx.putImageData(img, 0, 0);
       const map = new THREE.CanvasTexture(cv); map.flipY = look.material.map.flipY; map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = maxAniso;
       const m = look.material = look.material.clone();
-      m.map = map; m.color.set(0xffffff); if (m.normalMap) m.normalScale.set(0.35, 0.35);
-      m.roughness = 0.7; m.metalness = 0; m.metalnessMap = null; m.needsUpdate = true;
+      m.map = map; m.color.set(0xffffff); if (m.normalMap) m.normalScale.set(0.3, 0.3);
+      m.roughness = 0.78; m.metalness = 0; m.metalnessMap = null; m.needsUpdate = true;
     }
-    if (shoes) { shoes.material = shoes.material.clone(); shoes.material.color.set(0x5a2026); }
+    if (shoes) { shoes.material = shoes.material.clone(); shoes.material.color.set(0x2e1f1d); shoes.material.roughness = 0.45; }
 
-    // ---- kurti skirt: A-line, side slits, printed hem ----
-    const knee = 0.47, top = kurtiCut + 0.03, slitTop = hips.y - 0.13;
-    const circ = TAU * (env(knee + 0.05).rx + 0.08);
-    const kurtiTex = canvasTex(2048, 1024, (g, w, h) => {
-      g.fillStyle = `rgb(${PINK})`; g.fillRect(0, 0, w, h);
-      const mpx = w / circ, mpy = h / (top - knee), hemH = 0.075 * mpy, r = mpx * 0.0062;
-      for (let yy = 0; yy < h - hemH; yy += SP * mpy) {
-        const row = Math.round(yy / (SP * mpy));
-        for (let xx = (row & 1) * SP * mpx * 0.5; xx < w; xx += SP * mpx) {
-          g.save(); g.translate(xx, yy); g.fillStyle = `rgb(${WHITE})`;
-          for (let k = 0; k < 4; k++) { g.rotate(Math.PI / 2); g.beginPath(); g.ellipse(0, -r * 0.55, r * 0.32, r * 0.6, 0, 0, TAU); g.fill(); }
-          g.restore();
-        }
+    // ---- the kurti's skirt: hugs the hips, falls almost straight to the knee, side slits, striped hem ----
+    // its own envelope from the hip line down, widened band by band until every body point is inside;
+    // a slightly squared (super-elliptic) section follows the hips and thighs without ballooning
+    const sk = [], SE = 2.6, se = (c) => Math.sign(c) * Math.pow(Math.abs(c), 2 / SE);
+    {
+      let rx = 0, zf = -9, zb = 9;
+      for (let i = Math.round(top / step); i >= 0; i--) {
+        const b = bands[i] || bands[bands.length - 1];
+        if (b.rx > 0) { rx = Math.max(rx * 0.996, b.rx); zf = Math.max(zf - 0.0006, b.zf); zb = Math.min(zb + 0.0006, b.zb); }
+        sk[i] = { rx, zf, zb };
       }
-      const y0 = h - hemH;
-      g.fillStyle = `rgb(${TRIM})`; g.fillRect(0, y0, w, hemH * 0.1);
-      g.fillStyle = `rgb(${WHITE})`; g.fillRect(0, y0 + hemH * 0.1, w, hemH * 0.28);
-      g.fillStyle = `rgb(${PINK})`; for (let xx = 0; xx < w; xx += 14) { g.beginPath(); g.arc(xx + 7, y0 + hemH * 0.24, 4.5, 0, TAU); g.fill(); }
-      g.save(); g.beginPath(); g.rect(0, y0 + hemH * 0.38, w, hemH * 0.55); g.clip();
-      g.strokeStyle = `rgb(${WHITE})`; g.lineWidth = 5;
-      for (let xx = -hemH; xx < w + hemH; xx += 16) { g.beginPath(); g.moveTo(xx, y0 + hemH * 0.38); g.lineTo(xx + hemH * 0.55, y0 + hemH * 0.93); g.stroke(); }
+      const need = new Float32Array(sk.length).fill(1);
+      for (const S of B ? [L, B] : [L]) for (let i = 0; i < S.n; i++) {
+        if (S.W[i] > 0.3) continue;
+        const bi = Math.round(S.P[i * 3 + 1] / step); if (bi < 0 || bi >= sk.length) continue;
+        const e = sk[bi], zc = (e.zf + e.zb) / 2, rz = (e.zf - e.zb) / 2 + 0.005, rx = e.rx + 0.005;
+        need[bi] = Math.max(need[bi], Math.pow(Math.pow(Math.abs(S.P[i * 3]) / rx, SE) + Math.pow(Math.abs(S.P[i * 3 + 2] - zc) / rz, SE), 1 / SE));
+      }
+      // ease into any widening (where the thighs part) over the bands above it, so there is no ledge
+      for (let i = 1; i < sk.length; i++) need[i] = Math.max(need[i], 1 + (need[i - 1] - 1) * 0.8);
+      let f = 1;
+      for (let i = sk.length - 1; i >= 0; i--) {
+        f = Math.max(f * 0.997, need[i]);
+        const e = sk[i], zc = (e.zf + e.zb) / 2, rz = (e.zf - e.zb) / 2;
+        e.rx *= f; e.zf = zc + rz * f; e.zb = zc - rz * f;
+      }
+    }
+    const skEnv = (y) => {
+      const f = THREE.MathUtils.clamp(y / step, 0, sk.length - 1), i = Math.floor(f), j = Math.min(i + 1, sk.length - 1), k = f - i, A = sk[i], C = sk[j];
+      return { rx: A.rx + (C.rx - A.rx) * k, zf: A.zf + (C.zf - A.zf) * k, zb: A.zb + (C.zb - A.zb) * k };
+    };
+    const skirtH = top - knee;
+    const skirtR = (y) => { // a gentle A-line: ease over the hips, a little flare at the hem
+      const vv = THREE.MathUtils.clamp((top - y) / skirtH, 0, 1), e = skEnv(Math.min(y, top)), fl = Math.pow(vv, 1.6);
+      // the first few centimetres start just inside the bodice, so the two join without a ledge
+      const ease = THREE.MathUtils.smoothstep(top - y, 0, 0.07), inset = 0.965 + 0.035 * ease;
+      return { Rx: e.rx * inset + (0.006 + 0.03 * fl) * ease, Rz: (e.zf - e.zb) / 2 * inset + (0.007 + 0.022 * fl) * ease, zc: (e.zf + e.zb) / 2, vv };
+    };
+    const circ = TAU * (skirtR(knee).Rx + skirtR(knee).Rz) / 2, HEM = 0.06;
+    const kurtiTex = canvasTex(2048, 1024, (g, w, h) => {
+      const mpx = w / circ, mpy = h / skirtH, r = DR * mpx, hb = HEM * mpy;
+      g.fillStyle = `rgb(${PINK})`; g.fillRect(0, 0, w, h);
+      g.fillStyle = `rgb(${WHITE})`;
+      for (let yy = 0; yy < h - hb; yy += DS * mpy) {
+        const row = Math.round(yy / (DS * mpy));
+        for (let xx = (row & 1) * DS * mpx * 0.5; xx < w; xx += DS * mpx) { g.beginPath(); g.arc(xx, yy, r, 0, TAU); g.fill(); }
+      }
+      // striped hem: white edge lines with white bias stripes between
+      const y0 = h - hb;
+      g.fillRect(0, y0, w, 0.0035 * mpy); g.fillRect(0, h - 0.0035 * mpy, w, 0.0035 * mpy);
+      g.save(); g.beginPath(); g.rect(0, y0 + 0.006 * mpy, w, hb - 0.0095 * mpy); g.clip();
+      g.strokeStyle = `rgb(${WHITE})`; g.lineWidth = 0.0034 * mpx;
+      for (let xx = -hb; xx < w + hb; xx += 0.009 * mpx) { g.beginPath(); g.moveTo(xx, y0); g.lineTo(xx + hb, h); g.stroke(); }
       g.restore();
-      g.fillStyle = `rgb(${TRIM})`; g.fillRect(0, h - hemH * 0.07, w, hemH * 0.07);
     });
     kurtiTex.wrapT = THREE.ClampToEdgeWrapping;
-    const kurtiMat = new THREE.MeshStandardMaterial({ map: kurtiTex, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.45 });
-    const flareOf = (vv) => Math.pow(vv, 1.4);
+    const kurtiMat = new THREE.MeshStandardMaterial({ map: kurtiTex, roughness: 0.78, side: THREE.DoubleSide, envMapIntensity: 0.45 });
     {
-      const rings = 40, radial = 144, posA = [], uvs = [], idx = [];
+      const rings = 48, radial = 180, posA = [], uvs = [], idx = [], SLIT = 0.05;
       for (let j = 0; j <= rings; j++) {
-        const vv = j / rings, y = top - (top - knee) * vv, e = env(y), fl = flareOf(vv);
-        const Rx = e.rx + 0.014 + 0.07 * fl, Rz = (e.zf - e.zb) / 2 + 0.016 + 0.045 * fl, zc = (e.zf + e.zb) / 2;
+        const vv0 = j / rings, y = top - skirtH * vv0, { Rx, Rz, zc, vv } = skirtR(y);
         for (let i = 0; i <= radial; i++) {
-          const u = i / radial, th = u * TAU, fold = 1 + fl * 0.025 * Math.sin(th * 14 + 1.3);
-          posA.push(Math.sin(th) * Rx * fold, y + (j === rings ? 0.004 * Math.sin(th * 7) : 0), zc + Math.cos(th) * Rz * fold);
-          uvs.push(u, 1 - vv);
+          const u = i / radial, th = u * TAU;
+          const fold = 1 + 0.012 * Math.pow(vv, 1.5) * Math.sin(th * 10 + 1.3);
+          posA.push(se(Math.sin(th)) * Rx * fold, y + (j === rings ? 0.002 * Math.sin(th * 7) : 0), zc + se(Math.cos(th)) * Rz * fold);
+          uvs.push(u, 1 - vv0);
         }
       }
       for (let j = 0; j < rings; j++) for (let i = 0; i < radial; i++) {
-        const y = top - (top - knee) * ((j + 0.5) / rings), th = ((i + 0.5) / radial) * TAU;
-        if (y < slitTop && (Math.abs(th - Math.PI / 2) < 0.07 || Math.abs(th - Math.PI * 1.5) < 0.07)) continue;
+        const y = top - skirtH * ((j + 0.5) / rings), th = ((i + 0.5) / radial) * TAU;
+        if (y < slitTop && (Math.abs(th - Math.PI / 2) < SLIT || Math.abs(th - Math.PI * 1.5) < SLIT)) continue;
         const a = j * (radial + 1) + i, b = a + radial + 1; idx.push(a, b, a + 1, b, b + 1, a + 1);
       }
       const g = new THREE.BufferGeometry();
@@ -1487,88 +1520,92 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       g.setIndex(idx); g.computeVertexNormals();
       const skirt = new THREE.Mesh(g, kurtiMat); skirt.castShadow = true; skirt.receiveShadow = true; out.add(skirt);
     }
-    const skirtZ = (y, front) => { const e = env(y), fl = flareOf(THREE.MathUtils.clamp((top - y) / (top - knee), 0, 1)); return (e.zf + e.zb) / 2 + (front ? 1 : -1) * ((e.zf - e.zb) / 2 + 0.016 + 0.045 * fl); };
 
-    // ---- net dupatta over the left shoulder ----
-    const netTex = canvasTex(512, 512, (g, w, h) => {
-      g.clearRect(0, 0, w, h);
-      g.fillStyle = 'rgba(236,120,150,0.30)'; g.fillRect(0, 0, w, h);
-      g.strokeStyle = 'rgba(250,246,244,0.95)'; g.lineWidth = 5;
-      for (let k = -w; k < w * 2; k += 48) { g.beginPath(); g.moveTo(k, 0); g.lineTo(k + h, h); g.stroke(); g.beginPath(); g.moveTo(k, h); g.lineTo(k + h, 0); g.stroke(); }
-      g.fillStyle = 'rgba(250,246,244,1)';
-      for (let yy = 0; yy <= h; yy += 48) for (let xx = 0; xx <= w; xx += 48) { g.beginPath(); g.arc(xx + 24, yy, 5, 0, TAU); g.fill(); }
-      for (const [y0, dir] of [[0, 1], [h, -1]]) {
-        g.fillStyle = `rgb(${PINK})`; g.fillRect(0, dir > 0 ? 0 : h - 70, w, 70);
-        g.fillStyle = `rgb(${WHITE})`; for (let xx = 8; xx < w; xx += 32) { g.beginPath(); g.arc(xx, y0 + dir * 35, 6, 0, TAU); g.fill(); }
-        g.fillStyle = `rgb(${TRIM})`; g.fillRect(0, dir > 0 ? 64 : h - 70, w, 6);
-      }
-    });
-    const netMat = new THREE.MeshStandardMaterial({ map: netTex, transparent: true, alphaTest: 0.12, side: THREE.DoubleSide, roughness: 0.75 });
-    const sx = lArm.x * 0.68, sTop = surfZ(lArm.x * 0.68, lArm.y) > -8 ? Math.max(rawBand(lArm.y).zf > -8 ? lArm.y + 0.03 : lArm.y + 0.03, lArm.y + 0.03) : lArm.y + 0.03;
-    const pts = [
-      new V3(sx - 0.02, knee - 0.02, skirtZ(knee, true) + 0.035),
-      new V3(sx - 0.03, (knee + kurtiCut) / 2, skirtZ((knee + kurtiCut) / 2, true) + 0.03),
-      new V3(sx - 0.035, waistY, surfZ(sx - 0.035, waistY) + 0.03),
-      new V3(sx - 0.03, chestY, surfZ(sx - 0.03, chestY) + 0.028),
-      new V3(sx, lArm.y - 0.02, surfZ(sx, lArm.y - 0.02) + 0.024),
-      new V3(sx + 0.005, sTop, cz + 0.04),
-      new V3(sx + 0.005, sTop - 0.005, cz - 0.04),
-      new V3(sx, lArm.y - 0.03, surfZ(sx, lArm.y - 0.03, false) - 0.024),
-      new V3(sx - 0.01, waistY + 0.05, surfZ(sx - 0.01, waistY + 0.05, false) - 0.03),
-      new V3(sx - 0.015, kurtiCut - 0.05, skirtZ(kurtiCut - 0.05, false) - 0.03),
-      new V3(sx - 0.02, knee + 0.02, skirtZ(knee, false) - 0.04),
-    ];
-    const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
-    const seg = 160, Lc = curve.getLength(), width = 0.24, pA = [], uA = [], iA = [];
-    for (let i = 0; i <= seg; i++) {
-      const t = i / seg, p = curve.getPointAt(t), tan = curve.getTangentAt(t);
-      const outv = new V3(p.x - lArm.x * 0.3, 0, p.z - cz); if (p.y > lArm.y - 0.04) outv.y = (p.y - lArm.y + 0.04) * 6;
-      outv.normalize();
-      const side = tan.clone().cross(outv).normalize(); if (side.x < 0) side.negate();
-      const w = width * (p.y > lArm.y - 0.05 ? 0.62 : 1);
-      for (const s of [0.5, -0.5]) { const qq = p.clone().addScaledVector(side, w * s).addScaledVector(outv, 0.008 * Math.sin(t * 50 + s * 4)); pA.push(qq.x, qq.y, qq.z); uA.push((t * Lc) / 0.25, s + 0.5); }
-    }
-    for (let i = 0; i < seg; i++) { const a = i * 2; iA.push(a, a + 1, a + 2, a + 2, a + 1, a + 3); }
-    const dg = new THREE.BufferGeometry();
-    dg.setAttribute('position', new THREE.Float32BufferAttribute(pA, 3));
-    dg.setAttribute('uv', new THREE.Float32BufferAttribute(uA, 2));
-    dg.setIndex(iA); dg.computeVertexNormals();
-    const dupatta = new THREE.Mesh(dg, netMat); dupatta.castShadow = true; out.add(dupatta);
+    // ---- face make-over (her own hairstyle, just darker) ----
+    if (headM) makeOver(headM, head, Object.values(meshes).filter((m) => /hair/i.test(m.name)));
 
-    // ---- gold chain + pendant on the skin above the neckline ----
-    const goldM = new THREE.MeshStandardMaterial({ color: 0xd9a74c, metalness: 1, roughness: 0.28, envMapIntensity: 1.2 });
-    const nFront = neckEdge(0, cz + 1), nSide = neckEdge(0.06, cz + 1);
-    const chainPts = [];
-    for (let k = 0; k <= 12; k++) {
-      const a = k / 12, x = -0.06 + 0.12 * a, y = Math.max(nSide, nFront) + 0.035 - Math.sin(a * Math.PI) * 0.06;
-      chainPts.push(new V3(x, y, surfZ(x, y) + 0.004));
-    }
-    out.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(chainPts), 48, 0.0018, 6), goldM));
-    const pend = new THREE.Mesh(new THREE.SphereGeometry(0.009, 16, 12), goldM);
-    const py = chainPts[6].y - 0.011;
-    pend.scale.set(1, 1.35, 0.45); pend.position.set(0, py, surfZ(0, py) + 0.006); out.add(pend);
-    const stone = new THREE.Mesh(new THREE.SphereGeometry(0.0035, 10, 8), new THREE.MeshStandardMaterial({ color: 0xb3123a, roughness: 0.2 }));
-    stone.position.copy(pend.position).add(new V3(0, 0, 0.004)); out.add(stone);
-
-    // ---- jhumkas at the ear lobes (follow the head) ----
+    // ---- everyday jewellery to go with the kurti: small gold jhumkis and one thin bangle ----
+    const goldM = new THREE.MeshStandardMaterial({ color: 0xd8a64e, metalness: 1, roughness: 0.3, envMapIntensity: 1.1 });
     if (headM) {
       const H = sample(headM, /x^/);
       let ex = 0, ey = head.y, ez = head.z;
-      for (let i = 0; i < H.n; i++) {
-        const x = Math.abs(H.P[i * 3]), y = H.P[i * 3 + 1], z = H.P[i * 3 + 2];
+      for (let i = 0; i < H.n; i++) { // the ear: the widest point of the head at ear height
+        const x = Math.abs(H.P[i * 3] - head.x), y = H.P[i * 3 + 1], z = H.P[i * 3 + 2];
         if (y > head.y - 0.02 && y < head.y + 0.1 && x > ex && Math.abs(z - head.z) < 0.06) { ex = x; ey = y; ez = z; }
+      }
+      let lx = ex, ly = ey, lz = ez; // the lobe: the lowest point of the ear
+      for (let i = 0; i < H.n; i++) {
+        const x = Math.abs(H.P[i * 3] - head.x), y = H.P[i * 3 + 1], z = H.P[i * 3 + 2];
+        if (x > ex - 0.018 && Math.abs(z - ez) < 0.025 && y < ly && y > ey - 0.07) { lx = x; ly = y; lz = z; }
       }
       for (const sgn of [1, -1]) {
         const j = new THREE.Group();
-        j.add(new THREE.Mesh(new THREE.SphereGeometry(0.004, 10, 8), goldM));
-        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 16, 10, 0, TAU, 0, Math.PI / 2), goldM);
-        bell.rotation.x = Math.PI; bell.position.y = -0.012; bell.scale.y = 1.4; j.add(bell);
-        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0022, 8, 6), goldM); bead.position.y = -0.03; j.add(bead);
-        j.position.set(sgn * (ex - 0.004), ey - 0.03, ez - 0.005);
+        j.add(new THREE.Mesh(new THREE.SphereGeometry(0.0028, 10, 8), goldM));                       // stud
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.0068, 16, 10, 0, TAU, 0, Math.PI / 2), goldM);
+        bell.rotation.x = Math.PI; bell.position.y = -0.008; bell.scale.y = 1.3; j.add(bell);          // small bell
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.0015, 8, 6), goldM); bead.position.y = -0.019; j.add(bead);
+        j.position.set(head.x + sgn * (lx + 0.001), ly - 0.001, lz);
         headOut.add(j);
       }
     }
+    { // a thin gold bangle on her right wrist
+      const hand = wp(bones.RightHand), dir = hand.clone().sub(rFore).normalize();
+      const r = 0.032, bangle = new THREE.Mesh(new THREE.TorusGeometry(r, 0.0018, 8, 40), goldM);
+      bangle.position.copy(hand).addScaledVector(dir, -0.035);
+      bangle.quaternion.setFromUnitVectors(new V3(0, 0, 1), dir);
+      bangle.castShadow = true; out.add(bangle);
+    }
   }
+
+  // =====================================================================
+  // Make-over for the saleswoman's face: retouched skin and make-up
+  // (kajal, winged liner, brows, lipstick), a slimmer V-shaped jaw and
+  // glossy black hair.
+  // =====================================================================
+  function makeOver(headM, head, hairs) {
+    const hm = headM.material = headM.material.clone(); // clones made later share this material
+    new THREE.TextureLoader().load('assets/models/face-lala.jpg', (t) => {
+      t.flipY = hm.map ? hm.map.flipY : false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = maxAniso;
+      hm.map = t; hm.needsUpdate = true;
+    });
+    for (const h of hairs) { h.material = h.material.clone(); h.material.color.setRGB(0.2, 0.17, 0.17); h.material.roughness = 0.5; }
+    // slimmer cheeks and a V-shaped jaw: pull the lower face in towards the middle
+    const g = headM.geometry, pos = g.attributes.position, n = pos.count, v = new V3(), d = new V3();
+    const toLocal = new THREE.Matrix3().setFromMatrix4(headM.matrixWorld.clone().invert());
+    const S = THREE.MathUtils.smoothstep;
+    let noseY = head.y, noseZ = -9;
+    for (let i = 0; i < n; i++) { headM.getVertexPosition(i, v).applyMatrix4(headM.matrixWorld); if (v.z > noseZ) { noseZ = v.z; noseY = v.y; } }
+    for (let i = 0; i < n; i++) {
+      headM.getVertexPosition(i, v).applyMatrix4(headM.matrixWorld);
+      const dy = v.y - noseY, ax = Math.abs(v.x - head.x);
+      // strongest from the mouth to the jaw line, fading out at the cheekbones and down the neck
+      const fy = S(dy, -0.135, -0.085) * (1 - S(dy, -0.015, 0.02));
+      const fz = S(v.z, head.z - 0.03, head.z + 0.02); // front of the head only, ears and nape stay
+      const k = FACE_SLIM * fy * fz * S(ax, 0.034, 0.06); // lips, teeth and chin stay put
+      if (k <= 0) continue;
+      d.set(-(v.x - head.x) * k, 0, -0.25 * k * Math.max(0, v.z - head.z)); // narrower and a touch flatter at the cheeks
+      d.applyMatrix3(toLocal);
+      pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+    }
+    // smaller, finer lips: find the mouth line (the deepest point between the lips) and draw the lips in towards it
+    let mouthY = noseY - 0.037, mz = 9;
+    for (let i = 0; i < n; i++) {
+      headM.getVertexPosition(i, v).applyMatrix4(headM.matrixWorld);
+      const dy = v.y - noseY;
+      if (Math.abs(v.x - head.x) < 0.004 && dy > -0.06 && dy < -0.02 && v.z > noseZ - 0.04 && v.z < mz) { mz = v.z; mouthY = v.y; }
+    }
+    for (let i = 0; i < n; i++) {
+      headM.getVertexPosition(i, v).applyMatrix4(headM.matrixWorld);
+      if (v.z < noseZ - 0.05) continue;
+      const ax = Math.abs(v.x - head.x), my = v.y - mouthY;
+      const w = (1 - S(ax, 0.018, 0.036)) * (1 - S(Math.abs(my), 0.012, 0.024));
+      if (w <= 0) continue;
+      d.set(-(v.x - head.x) * LIP_SLIM * w, -my * LIP_THIN * w, 0).applyMatrix3(toLocal);
+      pos.setXYZ(i, pos.getX(i) + d.x, pos.getY(i) + d.y, pos.getZ(i) + d.z);
+    }
+    pos.needsUpdate = true;
+  }
+  const FACE_SLIM = 0.13, LIP_SLIM = 0.1, LIP_THIN = 0.06;
 
   function dressInKurti(mesh, bones, out, headOut) {
     const wp = (b) => b.getWorldPosition(new V3());
