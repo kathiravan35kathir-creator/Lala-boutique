@@ -1,4 +1,4 @@
-// Lala Boutique server (no npm packages needed).
+// Lala Label server (no npm packages needed).
 // Run:  node server.js   →  shop: http://localhost:5173   admin: http://localhost:5173/admin.html
 //
 // Where the data lives (see db.js):
@@ -29,7 +29,7 @@ const gzCache = new Map(); // file hash -> gzipped bytes
 
 // ---------- admin is for computers only ----------
 const isMobile = (req) => isMobileUA(req.headers);
-const PC_ONLY_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Lala Boutique · Admin</title>
+const PC_ONLY_PAGE = `<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Lala Label · Admin</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;font-family:system-ui,sans-serif;background:radial-gradient(circle at 30% 20%,#7a2447,#3b0c20);color:#3d2530;padding:20px;box-sizing:border-box}
 div{background:#f8f0e5;border-radius:16px;padding:28px;max-width:360px;text-align:center}h1{font:italic 600 30px Georgia,serif;color:#5c1834;margin:0 0 10px}p{line-height:1.5;margin:8px 0}a{color:#5c1834}</style></head>
 <body><div><h1>Lala</h1><p><b>The admin panel opens only on a computer.</b></p><p>அட்மின் பேனல் கம்ப்யூட்டரில் மட்டுமே திறக்கும்.</p><p><a href="./">← Back to the shop</a></p></div></body></html>`;
@@ -88,4 +88,4 @@ http.createServer(async (req, res) => {
     res.writeHead(200, headers);
     res.end(data);
   });
-}).listen(port, () => console.log(`Lala Boutique running at http://localhost:${port}  (admin: /admin.html) · data: ${dataKind}`));
+}).listen(port, () => console.log(`Lala Label running at http://localhost:${port}  (admin: /admin.html) · data: ${dataKind}`));

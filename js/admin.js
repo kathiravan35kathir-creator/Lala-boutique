@@ -1,4 +1,4 @@
-// Lala Boutique — admin: products, orders, settings. Only the owner (password) gets in.
+// Lala Label — admin: products, orders, settings. Only the owner (password) gets in.
 import { productImage, money, catLabel } from './store.js';
 
 const $ = (s, r = document) => r.querySelector(s);

@@ -1,4 +1,4 @@
-// Lala Boutique data store.
+// Lala Label data store.
 //
 // Two backends with the same async interface:
 //   • Supabase — used when SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are set (the live website).

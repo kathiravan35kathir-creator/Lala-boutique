@@ -1,4 +1,4 @@
-// Lala Boutique API: shared by server.js (own computer / Render) and netlify/functions/api.js (Netlify).
+// Lala Label API: shared by server.js (own computer / Render) and netlify/functions/api.js (Netlify).
 //
 //   handleApi({ method, url, headers, body, ip })  ->  { status, json }
 //
@@ -12,7 +12,7 @@ const CATEGORIES = ['croptops', 'anarkali', 'sarees', 'shortkurtis', 'kurtisets'
 // sections used before December 2026, and where their products belong now
 const OLD_CATEGORY = { lehengas: 'anarkali', halfsarees: 'croptops', kurtis: 'shortkurtis' };
 const DEFAULT_SETTINGS = {
-  shopName: 'Lala Boutique',
+  shopName: 'Lala Label',
   whatsapp: '',
   currency: '₹',
   // the About side panel next to the shop front (all optional; empty fields are not shown)

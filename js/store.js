@@ -1,4 +1,4 @@
-// Lala Boutique — catalogue, bag, language and product artwork (no 3D here).
+// Lala Label — catalogue, bag, language and product artwork (no 3D here).
 
 export const CATS = {
   croptops: { en: 'Crop Tops', ta: 'க்ராப் டாப்ஸ்' },
@@ -118,7 +118,7 @@ export async function loadCatalogue() {
     fetch('api/products').then((r) => (r.ok ? r.json() : [])).catch(() => []),
     fetch('api/settings').then((r) => (r.ok ? r.json() : {})).catch(() => ({})),
   ]);
-  return { products, settings: { shopName: 'Lala Boutique', staff: {}, ...settings } };
+  return { products, settings: { shopName: 'Lala Label', staff: {}, ...settings } };
 }
 export async function placeOrder(payload) {
   const r = await fetch('api/orders', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });

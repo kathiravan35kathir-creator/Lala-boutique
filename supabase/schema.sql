@@ -1,4 +1,4 @@
--- Lala Boutique · Supabase setup
+-- Lala Label · Supabase setup
 -- Paste all of this into Supabase → SQL Editor → New query → Run. Running it again is safe.
 
 -- Products the owner adds from the admin page

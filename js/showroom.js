@@ -1,4 +1,4 @@
-// Lala Boutique — procedural 3D boutique (three.js).
+// Lala Label — procedural 3D boutique (three.js).
 // Layout (entrance → back):  billing counter (right) → sales tables on both sides,
 // each with a saleswoman in a kurti and dupatta standing between the table and the wall racks.
 import * as THREE from 'three';
@@ -442,7 +442,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     // =================================================================
     // SHOP FRONT (seen from the road on the About walk)
     // A two-storey limestone building: black-and-gold shopfront, glowing
-    // "Lala Boutique" signboard, canopy, lanterns, planters, balconies.
+    // "Lala Label" signboard, canopy, lanterns, planters, balconies.
     // =================================================================
     const ZF = Z0 + T + 0.02;                 // outer face of the front wall
     const FX = 5.8, FTOP = 9.0, PX = 100;     // facade half-width, height, canvas px per metre
@@ -529,7 +529,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     }
     for (const sd of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.25, 6), F.gold); rod.position.set(sd * 4.6, 3.75, ZF + 0.48); rod.rotation.x = -0.82; add(rod); }
 
-    // the signboard: deep maroon, gold border, glowing gold "Lala Boutique"
+    // the signboard: deep maroon, gold border, glowing gold "Lala Label"
     const signW = 6.6, signH = 1.22, signY = 4.0;
     box(signW + 0.16, signH + 0.16, 0.12, F.gold, 0, signY, ZF + 0.06);
     box(signW, signH, 0.16, new THREE.MeshStandardMaterial({ color: 0x3d0b1f, roughness: 0.4, emissive: 0x2a0613, emissiveIntensity: 0.6 }), 0, signY, ZF + 0.1);
@@ -541,12 +541,12 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
       const gold = g.createLinearGradient(0, h * 0.15, 0, h * 0.85); gold.addColorStop(0, '#fbe3a6'); gold.addColorStop(0.5, '#e2b35e'); gold.addColorStop(1, '#b98535');
       g.fillStyle = gold; g.textAlign = 'center'; g.textBaseline = 'middle';
       g.font = 'italic 600 210px "Playfair Display", Georgia, serif';
-      g.fillText('Lala', w / 2 - 330, h * 0.5);
+      g.fillText('Lala', w / 2 - 250, h * 0.5);
       g.font = '500 92px Poppins, sans-serif';
       if ('letterSpacing' in g) g.letterSpacing = '30px';
-      g.fillText('BOUTIQUE', w / 2 + 300, h * 0.53);
+      g.fillText('LABEL', w / 2 + 235, h * 0.53);
       if ('letterSpacing' in g) g.letterSpacing = '0px';
-      g.fillRect(w / 2 - 75, h * 0.25, 4, h * 0.5);
+      g.fillRect(w / 2 + 5, h * 0.25, 4, h * 0.5);
       // small lotus marks at both ends
       for (const cx of [150, w - 150]) {
         g.strokeStyle = '#e2b35e'; g.lineWidth = 5;
@@ -944,7 +944,7 @@ export async function createShowroom(canvas, { onProgress = () => {}, onTour = (
     g.beginPath(); g.arc(0, 0, 5, 0, TAU); g.fill(); g.restore();
     g.fillStyle = gold; g.textAlign = 'center'; g.textBaseline = 'alphabetic';
     g.font = 'italic 600 230px "Playfair Display", Georgia, serif'; g.fillText('Lala', w / 2, h * 0.73);
-    g.font = '500 46px "Poppins", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '18px'; g.fillText('BOUTIQUE', w / 2 + 9, h * 0.86);
+    g.font = '500 46px "Poppins", sans-serif'; if ('letterSpacing' in g) g.letterSpacing = '18px'; g.fillText('LABEL', w / 2 + 9, h * 0.86);
   };
   const logoMat = new THREE.MeshStandardMaterial({ map: canvasTex(1024, 768, drawLogo(false)), emissiveMap: canvasTex(1024, 768, drawLogo(true)), emissive: 0xffffff, emissiveIntensity: 1.5, roughness: 0.6 });
   function logoPanel(w, h) {

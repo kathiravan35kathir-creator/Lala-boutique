@@ -1,4 +1,4 @@
-# Putting Lala Boutique online
+# Putting Lala Label online
 
 The website is the 3D shop (HTML/JS files) plus a small API (`api.js`) with no npm packages.
 The API runs as a Netlify Function on Netlify, or inside `server.js` on your computer or Render.

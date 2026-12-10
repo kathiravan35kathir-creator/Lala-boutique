@@ -44,7 +44,7 @@ const autoplay = () => { clearInterval(timer); timer = setInterval(() => showSli
 dots.forEach((d, i) => d.addEventListener('click', () => { showSlide(i); autoplay(); }));
 
 // ---------- catalogue + 3D boutique ----------
-const S = { products: [], settings: { shopName: 'Lala Boutique', staff: {} }, station: null, page: 0, list: [], visited: new Set(), nav: 0, product: null };
+const S = { products: [], settings: { shopName: 'Lala Label', staff: {} }, station: null, page: 0, list: [], visited: new Set(), nav: 0, product: null };
 const catalogue = loadCatalogue();
 const fill = $('#loaderFill');
 const showroom = await createShowroom($('#scene'), {
@@ -229,7 +229,7 @@ function aboutDetails(root) {
 }
 function showAbout() {
   aboutDetails($('#aboutSideBody')); aboutDetails($('#aboutMore'));
-  $('#aboutName').textContent = S.settings.shopName || 'Lala Boutique';
+  $('#aboutName').textContent = S.settings.shopName || 'Lala Label';
   const wa = $('#aboutWa'), num = S.settings.whatsapp;
   wa.hidden = !num;
   if (num) wa.href = `https://wa.me/${num}?text=${encodeURIComponent(getLang() === 'ta' ? 'வணக்கம்! உங்க கடையைப் பற்றி தெரிந்துகொள்ள விரும்புகிறேன்.' : 'Hello! I would like to know more about your shop.')}`;

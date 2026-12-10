@@ -1,4 +1,4 @@
--- Lala Boutique: switch to the shop's six sections
+-- Lala Label: switch to the shop's six sections
 --   Crop Tops, Anarkali Suits, Sarees, Short Kurtis, Kurti Sets, Pants
 -- Run once in Supabase → SQL Editor → New query → paste → Run. Safe to run again.
 
